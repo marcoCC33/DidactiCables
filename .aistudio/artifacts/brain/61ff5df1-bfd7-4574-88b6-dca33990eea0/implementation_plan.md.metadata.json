@@ -1,6 +1,0 @@
-{
-  "summary":  "Plan de implementación para la aplicación web educativa interactiva estilo Duolingo sobre Circuitos Eléctricos en Corriente Directa, con 3 unidades, 6 niveles desbloqueables secuencialmente, 24 ejercicios verificados con diagramas SVG en norma ANSI/IEEE, retroalimentación de 2 intentos en Bottom Sheet, gamificación (XP, racha y formulario rápido), persistencia en localStorage y Modo Docente con PIN 1234.",
-  "updatedAt":  "2026-11-27T21:18:46.049315804Z",
-  "requestFeedback":  true,
-  "userFacing":  true
-}
