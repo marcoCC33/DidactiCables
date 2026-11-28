@@ -12,8 +12,8 @@ import {
   XCircle,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Level, Unit } from '../types/circuit';
-import { validateNumericAnswer } from '../utils/storage';
+import { ElectricalUnit, Level, Unit } from '../types/circuit';
+import { ELECTRICAL_UNITS, validateNumericAnswer } from '../utils/storage';
 import { CircuitDiagram } from './CircuitDiagram';
 import { MathText } from './MathText';
 
@@ -49,6 +49,8 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
   const [attempt, setAttempt] = useState<1 | 2>(1);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [numericValue, setNumericValue] = useState('');
+  const [selectedUnit, setSelectedUnit] = useState<ElectricalUnit | null>(null);
+  const [wrongUnitHint, setWrongUnitHint] = useState(false);
   const [formatError, setFormatError] = useState<string | null>(null);
   const [sheetState, setSheetState] = useState<SheetState>('idle');
   const [lastXpAwarded, setLastXpAwarded] = useState(0);
@@ -68,6 +70,8 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
     setAttempt(1);
     setSelectedOption(null);
     setNumericValue('');
+    setSelectedUnit(null);
+    setWrongUnitHint(false);
     setFormatError(null);
     setSheetState('idle');
     setLastXpAwarded(0);
@@ -85,6 +89,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
   const handleCheck = () => {
     if (!canSubmit) return;
     setFormatError(null);
+    setWrongUnitHint(false);
 
     let isCorrect = false;
 
@@ -95,16 +100,20 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
         numericValue,
         exercise.exactValue,
         0.03,
-        exercise.unit
+        exercise.unit,
+        selectedUnit
       );
       if (!validation.validFormat) {
         setFormatError(
           validation.errorMessage ||
-            'Ingresa un valor numérico válido (ejemplo: 4.5 o 4,5).'
+            'Ingresa un valor numérico válido (máximo 2 decimales).'
         );
         return;
       }
       isCorrect = validation.isCorrect;
+      if (validation.wrongUnitOnly) {
+        setWrongUnitHint(true);
+      }
     }
 
     if (isCorrect) {
@@ -129,7 +138,11 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
     setSheetState('idle');
     setFormatError(null);
     if (exercise.kind === 'numeric') {
-      setNumericValue('');
+      if (!wrongUnitHint) {
+        setNumericValue('');
+      }
+      setSelectedUnit(null);
+      setWrongUnitHint(false);
       setTimeout(() => numericInputRef.current?.focus(), 100);
     } else {
       setSelectedOption(null);
@@ -293,15 +306,14 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
           className="duo-card p-5 sm:p-8 space-y-6"
         >
           {/* Quiet unboxed metadata line */}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6F7B64] font-semibold">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 font-semibold">
             <span>
               Unidad {unit.id} · Nivel {level.id}: {level.title}
             </span>
             <span>
-              {exercise.kind === 'numeric'
-                ? 'Respuesta numérica (±3% tolerancia)'
-                : 'Opción múltiple · Teclas A–D'}{' '}
-              · Intento {attempt}/2
+              {exercise.kind === 'multiple-choice'
+                ? `Opción múltiple · Teclas A–D · Intento ${attempt}/2`
+                : `Intento ${attempt}/2`}
             </span>
           </div>
 
@@ -371,15 +383,15 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                 })}
               </div>
             ) : (
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 <label
                   htmlFor="numeric-answer-input"
-                  className="block font-display text-sm font-extrabold text-[#171E12]"
+                  className="block font-display text-sm font-extrabold text-slate-900"
                 >
                   Tu respuesta numérica
                 </label>
-                <div className="flex items-stretch gap-2.5 max-w-sm">
-                  <div className="relative flex-1 flex items-center">
+                <div className="flex flex-col sm:flex-row sm:items-stretch gap-2.5">
+                  <div className="relative flex-1 max-w-xs flex items-center">
                     <input
                       ref={numericInputRef}
                       id="numeric-answer-input"
@@ -392,33 +404,57 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                         setNumericValue(e.target.value);
                         if (formatError) setFormatError(null);
                       }}
-                      placeholder={exercise.placeholder || 'Ingresa un número'}
-                      className={`w-full rounded-[16px] border-2 px-4 py-3.5 font-mono text-lg font-bold tabular-nums text-[#171E12] placeholder:text-[#6F7B64]/70 focus:outline-none focus:ring-2 transition-all ${
+                      placeholder="Ej. 4.50"
+                      className={`w-full rounded-[16px] border-2 px-4 py-3.5 font-mono text-lg font-bold tabular-nums text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-all ${
                         sheetState === 'correct'
-                          ? 'bg-[#D7FFB8]/60 border-[#58CC02] focus:ring-[#58CC02]/30'
+                          ? 'bg-emerald-50 border-emerald-500 focus:ring-emerald-500/30'
                           : sheetState === 'hint'
-                            ? 'bg-[#FFF5D6]/80 border-[#FF9600] focus:ring-[#FF9600]/30'
+                            ? 'bg-amber-50 border-amber-500 focus:ring-amber-500/30'
                             : sheetState === 'solution'
-                              ? 'bg-[#FFDFE0]/70 border-[#FF4B4B] focus:ring-[#FF4B4B]/30'
-                              : 'bg-white border-[#E5E7EB] focus:border-[#1CB0F6] focus:ring-[#1CB0F6]/20'
+                              ? 'bg-red-50 border-red-500 focus:ring-red-500/30'
+                              : 'bg-white border-stone-200 focus:border-sky-500 focus:ring-sky-500/20'
                       }`}
                     />
                   </div>
+
+                  {/* Neutral unit picker — does NOT reveal the expected unit */}
                   <div
-                    className="px-5 rounded-[16px] bg-[#EEF4E8] border-2 border-[#DAE7CC] flex items-center justify-center font-mono text-lg font-bold text-[#1E5000] select-none shrink-0"
-                    aria-label={`Unidad: ${exercise.unit}`}
+                    className="flex items-center gap-1.5"
+                    role="radiogroup"
+                    aria-label="Selecciona la unidad de tu respuesta"
                   >
-                    {exercise.unit}
+                    {ELECTRICAL_UNITS.map((u) => {
+                      const active = selectedUnit === u;
+                      return (
+                        <button
+                          key={u}
+                          type="button"
+                          disabled={isLocked}
+                          onClick={() => {
+                            setSelectedUnit(active ? null : u);
+                            if (formatError) setFormatError(null);
+                          }}
+                          aria-pressed={active}
+                          className={`min-w-[48px] h-[54px] px-3 rounded-[16px] border-2 font-mono text-base font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                            active
+                              ? 'bg-sky-500 border-sky-600 text-white'
+                              : 'bg-white border-stone-200 hover:bg-stone-100 text-slate-700'
+                          } ${isLocked ? 'cursor-default opacity-80' : 'cursor-pointer'}`}
+                        >
+                          {u}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
                 {formatError ? (
-                  <p className="text-xs font-semibold text-[#BA1A1A] flex items-center gap-1.5">
+                  <p className="text-xs font-semibold text-red-700 flex items-center gap-1.5">
                     <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                     {formatError}
                   </p>
                 ) : (
-                  <p className="text-xs text-[#6F7B64]">
-                    Acepta punto o coma decimal (ej. 4.5 o 4,5) y tolerancia de ±3%.
+                  <p className="text-xs text-slate-500">
+                    Solo acepta hasta 2 decimales (punto o coma) · tolerancia ±3%. Elige o escribe la unidad.
                   </p>
                 )}
               </div>
@@ -514,10 +550,14 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                     </span>
                     <div className="space-y-1">
                       <h2 className="font-display text-lg font-black text-[#663800]">
-                        Casi lo tienes · Pista para tu 2.º intento
+                        {wrongUnitHint
+                          ? 'El número es correcto, ¡revisa la unidad!'
+                          : 'Casi lo tienes · Pista para tu 2.º intento'}
                       </h2>
                       <p className="text-sm text-[#663800] leading-relaxed max-w-xl">
-                        <MathText text={exercise.hint} />
+                        {wrongUnitHint
+                          ? 'Tu cálculo numérico coincide, pero la unidad seleccionada no corresponde a la magnitud que pide el problema. Vuelve a intentarlo eligiendo la unidad adecuada.'
+                          : <MathText text={exercise.hint} />}
                       </p>
                     </div>
                   </div>

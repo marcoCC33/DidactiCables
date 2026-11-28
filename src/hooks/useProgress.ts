@@ -124,10 +124,22 @@ export function useProgress() {
     }));
   }, []);
 
-  const resetProgress = useCallback(() => {
-    const clean = resetUserProgress();
-    setProgress(clean);
+  const setStudentName = useCallback((name: string) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    setProgress((prev) => ({
+      ...prev,
+      studentName: trimmed,
+    }));
   }, []);
+
+  const resetProgress = useCallback(
+    (keepName = false) => {
+      const clean = resetUserProgress(keepName ? progress.studentName : null);
+      setProgress(clean);
+    },
+    [progress.studentName]
+  );
 
   const checkLevelUnlocked = useCallback(
     (levelId: number) => isLevelUnlocked(levelId, progress),
@@ -145,6 +157,7 @@ export function useProgress() {
     completeLevel,
     unlockUnitByExam,
     setTeacherUnlockAll,
+    setStudentName,
     resetProgress,
     checkLevelUnlocked,
     checkCanSkipToUnit,

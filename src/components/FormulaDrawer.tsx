@@ -2,6 +2,7 @@ import React from 'react';
 import { BookOpen, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { CURRICULUM } from '../data/curriculum';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { MathText } from './MathText';
 
 interface FormulaDrawerProps {
@@ -15,6 +16,7 @@ export const FormulaDrawer: React.FC<FormulaDrawerProps> = ({
   onClose,
   activeUnitId,
 }) => {
+  useBodyScrollLock(open);
   return (
     <AnimatePresence>
       {open && (

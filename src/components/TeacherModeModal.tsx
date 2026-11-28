@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ALL_LEVELS, CURRICULUM } from '../data/curriculum';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { formatToleranceRange } from '../utils/storage';
 import { CircuitDiagram } from './CircuitDiagram';
 import { MathText } from './MathText';
@@ -19,9 +20,10 @@ import { MathText } from './MathText';
 interface TeacherModeModalProps {
   open: boolean;
   onClose: () => void;
+  studentName: string | null;
   teacherUnlockAll: boolean;
   onToggleTeacherUnlockAll: (enabled: boolean) => void;
-  onResetStudentProgress: () => void;
+  onResetStudentProgress: (keepName: boolean) => void;
 }
 
 const TEACHER_PIN = '1234';
@@ -29,10 +31,12 @@ const TEACHER_PIN = '1234';
 export const TeacherModeModal: React.FC<TeacherModeModalProps> = ({
   open,
   onClose,
+  studentName,
   teacherUnlockAll,
   onToggleTeacherUnlockAll,
   onResetStudentProgress,
 }) => {
+  useBodyScrollLock(open);
   const [pin, setPin] = useState('');
   const [unlocked, setUnlocked] = useState(false);
   const [pinError, setPinError] = useState(false);
@@ -75,8 +79,8 @@ export const TeacherModeModal: React.FC<TeacherModeModalProps> = ({
     }
   };
 
-  const handleConfirmReset = () => {
-    onResetStudentProgress();
+  const handleConfirmReset = (keepName: boolean) => {
+    onResetStudentProgress(keepName);
     setConfirmingReset(false);
     setResetDoneNotice(true);
     setTimeout(() => setResetDoneNotice(false), 3500);
@@ -313,28 +317,49 @@ export const TeacherModeModal: React.FC<TeacherModeModalProps> = ({
                       de 24 reactivos verificados
                     </span>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap justify-end">
                       {resetDoneNotice ? (
-                        <span className="inline-flex items-center gap-1.5 text-[#2B6C00] font-bold">
+                        <span className="inline-flex items-center gap-1.5 text-emerald-700 font-bold">
                           <CheckCircle2 className="w-4 h-4" />
                           Progreso del estudiante reiniciado
                         </span>
                       ) : confirmingReset ? (
-                        <div className="flex items-center gap-2">
-                          <span className="text-[#BA1A1A] font-bold">
-                            ¿Borrar progreso guardado?
+                        <div className="rounded-2xl bg-red-50 border-2 border-red-200 px-3.5 py-2.5 flex flex-wrap items-center gap-2">
+                          <span className="text-red-800 font-bold">
+                            {studentName
+                              ? `¿Mantener el nombre «${studentName}»?`
+                              : '¿Borrar todo el progreso guardado?'}
                           </span>
-                          <button
-                            type="button"
-                            onClick={handleConfirmReset}
-                            className="px-3 py-1 rounded-xl bg-[#FF4B4B] hover:bg-[#EA2B2B] text-white font-display font-extrabold cursor-pointer"
-                          >
-                            Sí, reiniciar
-                          </button>
+                          {studentName ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleConfirmReset(true)}
+                                className="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-display font-extrabold cursor-pointer"
+                              >
+                                Sí, mantener nombre
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleConfirmReset(false)}
+                                className="px-3 py-1.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-display font-extrabold cursor-pointer"
+                              >
+                                No, borrar nombre
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleConfirmReset(false)}
+                              className="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-display font-extrabold cursor-pointer"
+                            >
+                              Sí, reiniciar
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => setConfirmingReset(false)}
-                            className="px-3 py-1 rounded-xl bg-[#E5E7EB] hover:bg-[#D1D5DB] text-[#171E12] font-display font-extrabold cursor-pointer"
+                            className="px-3 py-1.5 rounded-xl bg-white hover:bg-stone-100 border border-stone-200 text-slate-700 font-display font-extrabold cursor-pointer"
                           >
                             Cancelar
                           </button>
@@ -343,7 +368,7 @@ export const TeacherModeModal: React.FC<TeacherModeModalProps> = ({
                         <button
                           type="button"
                           onClick={() => setConfirmingReset(true)}
-                          className="inline-flex items-center gap-1.5 text-[#6F7B64] hover:text-[#BA1A1A] font-semibold transition-colors cursor-pointer"
+                          className="duo-btn-red inline-flex items-center gap-1.5 px-4 py-2 text-xs cursor-pointer"
                         >
                           <RotateCcw className="w-3.5 h-3.5" />
                           <span>Reiniciar progreso local</span>

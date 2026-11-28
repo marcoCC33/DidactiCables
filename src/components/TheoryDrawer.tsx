@@ -1,6 +1,7 @@
 import React from 'react';
 import { BookText, CheckCircle2, Lightbulb, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { Level, Unit } from '../types/circuit';
 import { CircuitDiagram } from './CircuitDiagram';
 import { MathText } from './MathText';
@@ -18,6 +19,7 @@ export const TheoryDrawer: React.FC<TheoryDrawerProps> = ({
   unit,
   level,
 }) => {
+  useBodyScrollLock(open);
   const { theory } = level;
 
   return (

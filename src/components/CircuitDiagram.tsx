@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useState } from 'react';
 import { ImageOff, X, ZoomIn } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { CircuitDiagramSpec } from '../types/circuit';
 import {
   ArrowHead,
@@ -26,6 +27,8 @@ export const CircuitDiagram: React.FC<CircuitDiagramProps> = ({ spec, className 
   const zoomPatternId = useId();
   const [imageError, setImageError] = useState(false);
   const [zoomOpen, setZoomOpen] = useState(false);
+
+  useBodyScrollLock(zoomOpen);
 
   const customSrc = spec.type === 'custom-image' ? spec.src : null;
 

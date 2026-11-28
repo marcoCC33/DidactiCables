@@ -196,6 +196,8 @@ export interface LevelCompletion {
 
 export interface UserProgress {
   version: number;
+  /** Nombre elegido por el estudiante al iniciar por primera vez (null si aún no lo configura). */
+  studentName: string | null;
   xp: number;
   currentStreak: number;
   bestStreak: number;
