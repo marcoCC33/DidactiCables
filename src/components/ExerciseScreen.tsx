@@ -1,0 +1,583 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  AlertCircle,
+  ArrowRight,
+  BookOpen,
+  BookText,
+  CheckCircle2,
+  Flame,
+  Lightbulb,
+  RotateCcw,
+  X,
+  XCircle,
+} from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { Level, Unit } from '../types/circuit';
+import { validateNumericAnswer } from '../utils/storage';
+import { CircuitDiagram } from './CircuitDiagram';
+import { MathText } from './MathText';
+
+interface ExerciseScreenProps {
+  unit: Unit;
+  level: Level;
+  currentStreak: number;
+  onExit: () => void;
+  onOpenFormula: () => void;
+  onOpenTheory: () => void;
+  onAnswerOutcome: (outcome: { isCorrect: boolean; attempt: 1 | 2 }) => number;
+  onCompleteLevel: (summary: {
+    correctCount: number;
+    errorCount: number;
+    firstTryCount: number;
+    sessionXp: number;
+  }) => void;
+}
+
+type SheetState = 'idle' | 'correct' | 'hint' | 'solution';
+
+export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
+  unit,
+  level,
+  currentStreak,
+  onExit,
+  onOpenFormula,
+  onOpenTheory,
+  onAnswerOutcome,
+  onCompleteLevel,
+}) => {
+  const [exerciseIndex, setExerciseIndex] = useState(0);
+  const [attempt, setAttempt] = useState<1 | 2>(1);
+  const [selectedOption, setSelectedOption] = useState<string | null>(null);
+  const [numericValue, setNumericValue] = useState('');
+  const [formatError, setFormatError] = useState<string | null>(null);
+  const [sheetState, setSheetState] = useState<SheetState>('idle');
+  const [lastXpAwarded, setLastXpAwarded] = useState(0);
+
+  // Session tallies
+  const [correctCount, setCorrectCount] = useState(0);
+  const [errorCount, setErrorCount] = useState(0);
+  const [firstTryCount, setFirstTryCount] = useState(0);
+  const [sessionXp, setSessionXp] = useState(0);
+
+  const numericInputRef = useRef<HTMLInputElement | null>(null);
+  const exercise = level.exercises[exerciseIndex];
+  const totalExercises = level.exercises.length;
+  const isLocked = sheetState !== 'idle';
+
+  useEffect(() => {
+    setAttempt(1);
+    setSelectedOption(null);
+    setNumericValue('');
+    setFormatError(null);
+    setSheetState('idle');
+    setLastXpAwarded(0);
+    if (exercise.kind === 'numeric') {
+      setTimeout(() => numericInputRef.current?.focus(), 120);
+    }
+  }, [exerciseIndex, exercise.kind]);
+
+  const canSubmit =
+    !isLocked &&
+    (exercise.kind === 'multiple-choice'
+      ? selectedOption !== null
+      : numericValue.trim().length > 0);
+
+  const handleCheck = () => {
+    if (!canSubmit) return;
+    setFormatError(null);
+
+    let isCorrect = false;
+
+    if (exercise.kind === 'multiple-choice') {
+      isCorrect = selectedOption === exercise.correctOptionId;
+    } else {
+      const validation = validateNumericAnswer(
+        numericValue,
+        exercise.exactValue,
+        0.03,
+        exercise.unit
+      );
+      if (!validation.validFormat) {
+        setFormatError(
+          validation.errorMessage ||
+            'Ingresa un valor numérico válido (ejemplo: 4.5 o 4,5).'
+        );
+        return;
+      }
+      isCorrect = validation.isCorrect;
+    }
+
+    if (isCorrect) {
+      const gained = onAnswerOutcome({ isCorrect: true, attempt });
+      setCorrectCount((c) => c + 1);
+      if (attempt === 1) setFirstTryCount((f) => f + 1);
+      setSessionXp((x) => x + gained);
+      setLastXpAwarded(gained);
+      setSheetState('correct');
+    } else if (attempt === 1) {
+      setSheetState('hint');
+    } else {
+      onAnswerOutcome({ isCorrect: false, attempt: 2 });
+      setErrorCount((e) => e + 1);
+      setLastXpAwarded(0);
+      setSheetState('solution');
+    }
+  };
+
+  const handleRetrySecondAttempt = () => {
+    setAttempt(2);
+    setSheetState('idle');
+    setFormatError(null);
+    if (exercise.kind === 'numeric') {
+      setNumericValue('');
+      setTimeout(() => numericInputRef.current?.focus(), 100);
+    } else {
+      setSelectedOption(null);
+    }
+  };
+
+  const handleContinue = () => {
+    if (exerciseIndex + 1 < totalExercises) {
+      setExerciseIndex((idx) => idx + 1);
+    } else {
+      onCompleteLevel({
+        correctCount,
+        errorCount,
+        firstTryCount,
+        sessionXp,
+      });
+    }
+  };
+
+  // Keyboard shortcuts for desktop speed: A/B/C/D or 1/2/3/4 on multiple-choice, Enter to advance
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.isContentEditable;
+
+      // Ignore if a modal/drawer dialog is open on top
+      if (document.querySelector('[role="dialog"]')) return;
+
+      if (exercise.kind === 'multiple-choice' && sheetState === 'idle' && !isTyping) {
+        const key = e.key.toUpperCase();
+        const keyMap: Record<string, 'A' | 'B' | 'C' | 'D'> = {
+          A: 'A',
+          B: 'B',
+          C: 'C',
+          D: 'D',
+          '1': 'A',
+          '2': 'B',
+          '3': 'C',
+          '4': 'D',
+        };
+        if (keyMap[key]) {
+          e.preventDefault();
+          setSelectedOption(keyMap[key]);
+          return;
+        }
+      }
+
+      if (e.key === 'Enter' && !isTyping) {
+        if (sheetState === 'idle' && canSubmit) {
+          e.preventDefault();
+          handleCheck();
+        } else if (sheetState === 'hint') {
+          e.preventDefault();
+          handleRetrySecondAttempt();
+        } else if (sheetState === 'correct' || sheetState === 'solution') {
+          e.preventDefault();
+          handleContinue();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
+  const handleFormSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (sheetState === 'idle') {
+      handleCheck();
+    } else if (sheetState === 'hint') {
+      handleRetrySecondAttempt();
+    } else {
+      handleContinue();
+    }
+  };
+
+  return (
+    <div className="min-h-[calc(100vh-4rem)] flex flex-col justify-between pb-44 sm:pb-48">
+      <div className="max-w-3xl w-full mx-auto px-4 sm:px-6 pt-5 sm:pt-8 space-y-6">
+        {/* Session Progress Header */}
+        <div className="flex items-center gap-2.5 sm:gap-3.5">
+          <button
+            type="button"
+            onClick={onExit}
+            aria-label="Salir al mapa"
+            className="w-10 h-10 rounded-2xl hover:bg-[#EEF4E8] text-[#6F7B64] hover:text-[#171E12] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+
+          {/* Segmented Progress Bar */}
+          <div
+            className="flex-1 flex items-center gap-2"
+            aria-label={`Ejercicio ${exerciseIndex + 1} de ${totalExercises}`}
+          >
+            {level.exercises.map((item, idx) => {
+              const isDone =
+                idx < exerciseIndex ||
+                (idx === exerciseIndex &&
+                  (sheetState === 'correct' || sheetState === 'solution'));
+              const isActive = idx === exerciseIndex && sheetState === 'idle';
+              const isHint = idx === exerciseIndex && sheetState === 'hint';
+              return (
+                <div
+                  key={item.id}
+                  className={`h-3 flex-1 rounded-full transition-colors duration-200 ${
+                    isDone
+                      ? 'bg-[#58CC02]'
+                      : isHint
+                        ? 'bg-[#FF9600]'
+                        : isActive
+                          ? 'bg-[#1CB0F6]'
+                          : 'bg-[#E5E7EB]'
+                  }`}
+                />
+              );
+            })}
+          </div>
+
+          <span className="font-mono text-xs sm:text-sm font-bold text-[#3F4A36] tabular-nums whitespace-nowrap shrink-0">
+            {exerciseIndex + 1}/{totalExercises}
+          </span>
+
+          <div
+            className="hidden sm:flex items-center gap-1 text-sm font-mono font-bold text-[#FF9600] tabular-nums shrink-0"
+            title="Racha actual"
+          >
+            <Flame className="w-4 h-4 fill-[#FF9600]" />
+            <span>{currentStreak}</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={onOpenTheory}
+            className="duo-btn-surface inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 text-xs sm:text-sm text-[#2B6C00] whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <BookText className="w-4 h-4" />
+            <span className="hidden sm:inline">Teoría</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenFormula}
+            className="duo-btn-surface inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 text-xs sm:text-sm text-[#006599] whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <BookOpen className="w-4 h-4" />
+            <span>Formulario</span>
+          </button>
+        </div>
+
+        {/* Question Card */}
+        <motion.section
+          key={exercise.id}
+          initial={{ opacity: 0, x: 14 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.2 }}
+          className="duo-card p-5 sm:p-8 space-y-6"
+        >
+          {/* Quiet unboxed metadata line */}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6F7B64] font-semibold">
+            <span>
+              Unidad {unit.id} · Nivel {level.id}: {level.title}
+            </span>
+            <span>
+              {exercise.kind === 'numeric'
+                ? 'Respuesta numérica (±3% tolerancia)'
+                : 'Opción múltiple · Teclas A–D'}{' '}
+              · Intento {attempt}/2
+            </span>
+          </div>
+
+          <h1 className="font-display text-lg sm:text-xl font-extrabold text-[#171E12] leading-snug">
+            <MathText text={exercise.prompt} />
+          </h1>
+
+          {/* Responsive ANSI/IEEE SVG Diagram with Zoom */}
+          <CircuitDiagram spec={exercise.diagram} />
+
+          {/* Interactive Answer Input */}
+          <form onSubmit={handleFormSubmit} className="space-y-4">
+            {exercise.kind === 'multiple-choice' ? (
+              <div
+                className="grid grid-cols-1 gap-3"
+                role="radiogroup"
+                aria-label="Opciones de respuesta"
+              >
+                {exercise.options.map((opt) => {
+                  const isSelected = selectedOption === opt.id;
+                  const showCorrectHighlight =
+                    (sheetState === 'correct' || sheetState === 'solution') &&
+                    opt.id === exercise.correctOptionId;
+                  const showWrongHighlight =
+                    (sheetState === 'hint' || sheetState === 'solution') &&
+                    isSelected &&
+                    opt.id !== exercise.correctOptionId;
+
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      disabled={isLocked}
+                      onClick={() => setSelectedOption(opt.id)}
+                      className={`w-full text-left rounded-[16px] border-2 border-b-4 px-4 sm:px-5 py-3.5 sm:py-4 flex items-center gap-3.5 transition-all min-h-[56px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1CB0F6] ${
+                        showCorrectHighlight
+                          ? 'bg-[#D7FFB8]/75 border-[#58CC02] text-[#1E5000]'
+                          : showWrongHighlight
+                            ? 'bg-[#FFDFE0]/80 border-[#FF4B4B] text-[#93000A]'
+                            : isSelected
+                              ? 'bg-[#D2ECFF]/65 border-[#1CB0F6] text-[#004B73]'
+                              : 'bg-white border-[#E5E7EB] hover:bg-[#F7F9F5] hover:border-[#DAE7CC] text-[#171E12]'
+                      } ${
+                        isLocked
+                          ? 'cursor-default'
+                          : 'cursor-pointer active:border-b-2 active:translate-y-[2px]'
+                      }`}
+                    >
+                      <span
+                        className={`w-8 h-8 rounded-xl border-2 font-mono text-xs font-bold flex items-center justify-center shrink-0 transition-colors ${
+                          showCorrectHighlight
+                            ? 'bg-[#58CC02] border-[#46A302] text-white'
+                            : showWrongHighlight
+                              ? 'bg-[#FF4B4B] border-[#EA2B2B] text-white'
+                              : isSelected
+                                ? 'bg-[#1CB0F6] border-[#1899D6] text-white'
+                                : 'bg-[#F7F9F5] border-[#E5E7EB] text-[#3F4A36]'
+                        }`}
+                      >
+                        {opt.id}
+                      </span>
+                      <span className="text-sm sm:text-base font-medium leading-snug">
+                        <MathText text={opt.text} />
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                <label
+                  htmlFor="numeric-answer-input"
+                  className="block font-display text-sm font-extrabold text-[#171E12]"
+                >
+                  Tu respuesta numérica
+                </label>
+                <div className="flex items-stretch gap-2.5 max-w-sm">
+                  <div className="relative flex-1 flex items-center">
+                    <input
+                      ref={numericInputRef}
+                      id="numeric-answer-input"
+                      type="text"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      disabled={isLocked}
+                      value={numericValue}
+                      onChange={(e) => {
+                        setNumericValue(e.target.value);
+                        if (formatError) setFormatError(null);
+                      }}
+                      placeholder={exercise.placeholder || 'Ingresa un número'}
+                      className={`w-full rounded-[16px] border-2 px-4 py-3.5 font-mono text-lg font-bold tabular-nums text-[#171E12] placeholder:text-[#6F7B64]/70 focus:outline-none focus:ring-2 transition-all ${
+                        sheetState === 'correct'
+                          ? 'bg-[#D7FFB8]/60 border-[#58CC02] focus:ring-[#58CC02]/30'
+                          : sheetState === 'hint'
+                            ? 'bg-[#FFF5D6]/80 border-[#FF9600] focus:ring-[#FF9600]/30'
+                            : sheetState === 'solution'
+                              ? 'bg-[#FFDFE0]/70 border-[#FF4B4B] focus:ring-[#FF4B4B]/30'
+                              : 'bg-white border-[#E5E7EB] focus:border-[#1CB0F6] focus:ring-[#1CB0F6]/20'
+                      }`}
+                    />
+                  </div>
+                  <div
+                    className="px-5 rounded-[16px] bg-[#EEF4E8] border-2 border-[#DAE7CC] flex items-center justify-center font-mono text-lg font-bold text-[#1E5000] select-none shrink-0"
+                    aria-label={`Unidad: ${exercise.unit}`}
+                  >
+                    {exercise.unit}
+                  </div>
+                </div>
+                {formatError ? (
+                  <p className="text-xs font-semibold text-[#BA1A1A] flex items-center gap-1.5">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    {formatError}
+                  </p>
+                ) : (
+                  <p className="text-xs text-[#6F7B64]">
+                    Acepta punto o coma decimal (ej. 4.5 o 4,5) y tolerancia de ±3%.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Inline Primary Check Button (hidden while Bottom Sheet is active) */}
+            {sheetState === 'idle' && (
+              <div className="pt-2 flex justify-end">
+                <button
+                  type="submit"
+                  disabled={!canSubmit}
+                  className={`w-full sm:w-auto px-8 py-3.5 text-sm sm:text-base ${
+                    canSubmit
+                      ? 'duo-btn-green cursor-pointer'
+                      : 'rounded-[16px] font-display font-extrabold bg-[#E5E7EB] text-[#6F7B64] border-2 border-[#D1D5DB] cursor-not-allowed'
+                  }`}
+                >
+                  Comprobar respuesta
+                </button>
+              </div>
+            )}
+          </form>
+        </motion.section>
+      </div>
+
+      {/* Tactile Duolingo-style Feedback Bottom Sheet */}
+      <AnimatePresence>
+        {sheetState !== 'idle' && (
+          <motion.div
+            key={sheetState}
+            initial={{ y: '100%', opacity: 0.9 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: '100%', opacity: 0 }}
+            transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }}
+            role="status"
+            aria-live="polite"
+            className={`fixed bottom-0 inset-x-0 z-40 border-t-2 shadow-2xl rounded-t-[24px] ${
+              sheetState === 'correct'
+                ? 'bg-[#D7FFB8] border-[#58CC02]'
+                : sheetState === 'hint'
+                  ? 'bg-[#FFF5D6] border-[#FF9600]'
+                  : 'bg-[#FFDFE0] border-[#FF4B4B]'
+            }`}
+          >
+            <div className="max-w-3xl mx-auto px-5 sm:px-8 py-5 sm:py-6">
+              {/* CORRECT STATE */}
+              {sheetState === 'correct' && (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-start gap-3.5">
+                    <span className="w-11 h-11 rounded-2xl bg-[#58CC02] border-2 border-[#46A302] text-white flex items-center justify-center shrink-0">
+                      <CheckCircle2 className="w-6 h-6" />
+                    </span>
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2.5 flex-wrap">
+                        <h2 className="font-display text-lg font-black text-[#1E5000]">
+                          {attempt === 1
+                            ? '¡Excelente, respuesta correcta!'
+                            : '¡Muy bien, lo lograste en el 2.º intento!'}
+                        </h2>
+                        <span className="font-mono text-xs font-bold text-[#2B6C00] tabular-nums">
+                          +{lastXpAwarded} XP
+                        </span>
+                      </div>
+                      <p className="text-sm text-[#1E5000]">
+                        Resultado verificado:{' '}
+                        <strong className="font-mono">
+                          <MathText text={exercise.correctAnswerDisplay} />
+                        </strong>
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleContinue}
+                    autoFocus
+                    className="duo-btn-green w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 text-sm sm:text-base shrink-0 cursor-pointer"
+                  >
+                    <span>
+                      {exerciseIndex + 1 === totalExercises ? 'Ver resultados' : 'Continuar'}
+                    </span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+
+              {/* 1ST ERROR: AMBER HINT STATE */}
+              {sheetState === 'hint' && (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-start gap-3.5">
+                    <span className="w-11 h-11 rounded-2xl bg-[#FF9600] border-2 border-[#D97D00] text-white flex items-center justify-center shrink-0">
+                      <Lightbulb className="w-6 h-6" />
+                    </span>
+                    <div className="space-y-1">
+                      <h2 className="font-display text-lg font-black text-[#663800]">
+                        Casi lo tienes · Pista para tu 2.º intento
+                      </h2>
+                      <p className="text-sm text-[#663800] leading-relaxed max-w-xl">
+                        <MathText text={exercise.hint} />
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleRetrySecondAttempt}
+                    autoFocus
+                    className="duo-btn-amber w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 text-sm sm:text-base shrink-0 cursor-pointer"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    <span>Intentar de nuevo</span>
+                  </button>
+                </div>
+              )}
+
+              {/* 2ND ERROR: RED STEP-BY-STEP SOLUTION STATE */}
+              {sheetState === 'solution' && (
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                  <div className="flex items-start gap-3.5">
+                    <span className="w-11 h-11 rounded-2xl bg-[#FF4B4B] border-2 border-[#EA2B2B] text-white flex items-center justify-center shrink-0">
+                      <XCircle className="w-6 h-6" />
+                    </span>
+                    <div className="space-y-1.5">
+                      <h2 className="font-display text-lg font-black text-[#93000A]">
+                        Respuesta correcta:{' '}
+                        <span className="font-mono">
+                          <MathText text={exercise.correctAnswerDisplay} />
+                        </span>
+                      </h2>
+                      <p className="font-display text-xs font-extrabold text-[#BA1A1A]">
+                        Veamos cómo se resuelve paso a paso:
+                      </p>
+                      <ol className="space-y-1 text-sm text-[#93000A] list-decimal list-inside">
+                        {exercise.solutionSteps.map((step, i) => (
+                          <li key={i} className="leading-snug">
+                            <MathText text={step} />
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleContinue}
+                    autoFocus
+                    className="duo-btn-red w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 text-sm sm:text-base shrink-0 cursor-pointer self-end sm:self-center"
+                  >
+                    <span>
+                      {exerciseIndex + 1 === totalExercises ? 'Ver resultados' : 'Continuar'}
+                    </span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};

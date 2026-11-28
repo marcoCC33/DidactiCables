@@ -1,0 +1,168 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Nunito", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Commissioner", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Source Code Pro", ui-monospace, SFMono-Regular, monospace;
+
+  --color-duo-green: #58CC02;
+  --color-duo-green-dark: #46A302;
+  --color-duo-green-text: #2B6C00;
+  --color-duo-green-bg: #D7FFB8;
+
+  --color-duo-blue: #1CB0F6;
+  --color-duo-blue-dark: #1899D6;
+  --color-duo-blue-text: #006599;
+  --color-duo-blue-bg: #D2ECFF;
+
+  --color-duo-purple: #CE82FF;
+  --color-duo-purple-dark: #A55EEA;
+  --color-duo-purple-text: #581C87;
+  --color-duo-purple-bg: #F3E5FF;
+
+  --color-duo-amber: #FF9600;
+  --color-duo-amber-dark: #D97D00;
+  --color-duo-amber-text: #8A4F00;
+  --color-duo-amber-bg: #FFF5D6;
+
+  --color-duo-red: #FF4B4B;
+  --color-duo-red-dark: #EA2B2B;
+  --color-duo-red-text: #93000A;
+  --color-duo-red-bg: #FFDFE0;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: #FFFFFF;
+    color: #171E12;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+}
+
+/* Tactile Duolingo-style 3D surfaces & buttons (2px border + 4px bottom lip) */
+@layer components {
+  .duo-card {
+    background-color: #FFFFFF;
+    border: 2px solid #E5E7EB;
+    border-bottom-width: 4px;
+    border-radius: 20px;
+  }
+
+  .duo-btn-green {
+    font-family: var(--font-display);
+    font-weight: 800;
+    background-color: #58CC02;
+    color: #FFFFFF;
+    border: 2px solid #46A302;
+    border-bottom-width: 4px;
+    border-radius: 16px;
+    transition: transform 100ms ease-out, background-color 100ms ease-out, border-bottom-width 100ms ease-out;
+  }
+  .duo-btn-green:hover:not(:disabled) {
+    background-color: #61DA06;
+  }
+  .duo-btn-green:active:not(:disabled) {
+    border-bottom-width: 2px;
+    transform: translateY(2px);
+  }
+
+  .duo-btn-blue {
+    font-family: var(--font-display);
+    font-weight: 800;
+    background-color: #1CB0F6;
+    color: #FFFFFF;
+    border: 2px solid #1899D6;
+    border-bottom-width: 4px;
+    border-radius: 16px;
+    transition: transform 100ms ease-out, background-color 100ms ease-out, border-bottom-width 100ms ease-out;
+  }
+  .duo-btn-blue:hover:not(:disabled) {
+    background-color: #2AB7FA;
+  }
+  .duo-btn-blue:active:not(:disabled) {
+    border-bottom-width: 2px;
+    transform: translateY(2px);
+  }
+
+  .duo-btn-amber {
+    font-family: var(--font-display);
+    font-weight: 800;
+    background-color: #FF9600;
+    color: #FFFFFF;
+    border: 2px solid #D97D00;
+    border-bottom-width: 4px;
+    border-radius: 16px;
+    transition: transform 100ms ease-out, background-color 100ms ease-out, border-bottom-width 100ms ease-out;
+  }
+  .duo-btn-amber:hover:not(:disabled) {
+    background-color: #FFA31F;
+  }
+  .duo-btn-amber:active:not(:disabled) {
+    border-bottom-width: 2px;
+    transform: translateY(2px);
+  }
+
+  .duo-btn-red {
+    font-family: var(--font-display);
+    font-weight: 800;
+    background-color: #FF4B4B;
+    color: #FFFFFF;
+    border: 2px solid #EA2B2B;
+    border-bottom-width: 4px;
+    border-radius: 16px;
+    transition: transform 100ms ease-out, background-color 100ms ease-out, border-bottom-width 100ms ease-out;
+  }
+  .duo-btn-red:hover:not(:disabled) {
+    background-color: #FF5E5E;
+  }
+  .duo-btn-red:active:not(:disabled) {
+    border-bottom-width: 2px;
+    transform: translateY(2px);
+  }
+
+  .duo-btn-surface {
+    font-family: var(--font-display);
+    font-weight: 800;
+    background-color: #FFFFFF;
+    color: #171E12;
+    border: 2px solid #E5E7EB;
+    border-bottom-width: 4px;
+    border-radius: 16px;
+    transition: transform 100ms ease-out, background-color 100ms ease-out, border-color 100ms ease-out, border-bottom-width 100ms ease-out;
+  }
+  .duo-btn-surface:hover:not(:disabled) {
+    background-color: #F7F9F5;
+    border-color: #D1D9C8;
+  }
+  .duo-btn-surface:active:not(:disabled) {
+    border-bottom-width: 2px;
+    transform: translateY(2px);
+  }
+}
+
+/* Remove native number input spinners for clean engineering input */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
