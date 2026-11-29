@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   ArrowRight,
-  Award,
   CheckCircle2,
   Flame,
   Map,
@@ -12,12 +11,14 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Level, SessionResult, Unit } from '../types/circuit';
+import { Mascota, MascotaPose } from './Mascota';
 
 interface ResultsScreenProps {
   unit: Unit;
   level: Level;
   result: SessionResult;
   currentStreak: number;
+  isFirstCompletion?: boolean;
   hasNextLevel: boolean;
   nextLevelTitle?: string;
   onGoToNextLevel: () => void;
@@ -41,6 +42,7 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
   level,
   result,
   currentStreak,
+  isFirstCompletion = false,
   hasNextLevel,
   nextLevelTitle,
   onGoToNextLevel,
@@ -49,6 +51,13 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
 }) => {
   const isPerfect = result.correctCount === result.totalQuestions;
   const isStrong = result.scorePercent >= 75;
+
+  const mascotPose: MascotaPose =
+    isFirstCompletion || isPerfect
+      ? 'celebracion'
+      : result.correctCount === 3
+        ? 'acierto'
+        : 'animo';
 
   return (
     <motion.main
@@ -81,22 +90,9 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
           ))}
         </div>
 
-        {/* Completion Emblem */}
+        {/* Completion Mascot */}
         <div className="flex flex-col items-center space-y-3">
-          <motion.div
-            initial={{ scale: 0.75 }}
-            animate={{ scale: 1 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 18 }}
-            className={`w-20 h-20 rounded-3xl border-2 border-b-4 flex items-center justify-center ${
-              isPerfect
-                ? 'bg-emerald-100 border-emerald-500 text-emerald-700'
-                : isStrong
-                  ? 'bg-sky-100 border-sky-500 text-sky-700'
-                  : 'bg-amber-100 border-amber-500 text-amber-700'
-            }`}
-          >
-            <Award className="w-10 h-10" strokeWidth={2.2} />
-          </motion.div>
+          <Mascota pose={mascotPose} size="lg" className="w-32 sm:w-40" />
 
           <p className="font-display text-xs font-extrabold text-emerald-700">
             Nivel {level.id} completado · Unidad {unit.id}: {unit.title}

@@ -1,7 +1,8 @@
-import React from 'react';
-import { CheckCircle2, Circle, Target } from 'lucide-react';
+import React, { useState } from 'react';
+import { CheckCircle2, Circle, Lightbulb, RefreshCw, Target } from 'lucide-react';
 import { ALL_LEVELS, CURRICULUM } from '../data/curriculum';
 import { UserProgress } from '../types/circuit';
+import { MathText } from './MathText';
 import { ProgressRing } from './ProgressRing';
 
 interface RightRailProps {
@@ -14,7 +15,36 @@ const UNIT_DOT = {
   purple: 'bg-violet-500',
 } as const;
 
+const ELECTRICAL_FACTS = [
+  {
+    title: '¿Quién fue Georg Simon Ohm?',
+    body: 'En 1827, este físico alemán publicó su famosa ley V = I·R usando pilas rudimentarias e hilos de cobre; al principio casi nadie le creyó y pasó años sin reconocimiento.',
+  },
+  {
+    title: '¿Por qué se llama amperio?',
+    body: 'La unidad de corriente (A) honra al francés André-Marie Ampère, pionero del electromagnetismo que describió cómo interactúan dos cables con corriente.',
+  },
+  {
+    title: 'El origen del voltio',
+    body: 'Debe su nombre al italiano Alessandro Volta, quien inventó en 1800 la primera pila eléctrica capaz de producir una corriente directa continua.',
+  },
+  {
+    title: 'Sentido convencional vs. electrones',
+    body: 'Benjamin Franklin asumió que la carga fluía de (+) a (−) antes de que se descubriera el electrón. Aunque los electrones viajan al revés, la convención sigue usándose en todos los diagramas.',
+  },
+  {
+    title: 'Kirchhoff a los 21 años',
+    body: 'Gustav Kirchhoff formuló sus leyes de corrientes y voltajes en 1845 cuando todavía era estudiante universitario de apenas 21 años.',
+  },
+  {
+    title: '¿Por qué vatios (W)?',
+    body: 'El vatio honra a James Watt, el ingeniero escocés que perfeccionó la máquina de vapor e introdujo la idea de medir cuánta energía se transforma por segundo.',
+  },
+];
+
 export const RightRail: React.FC<RightRailProps> = ({ progress }) => {
+  const [factIndex, setFactIndex] = useState(0);
+
   const completedCount = ALL_LEVELS.filter(
     (lvl) => progress.completedLevels[lvl.id]?.completed
   ).length;
@@ -39,6 +69,8 @@ export const RightRail: React.FC<RightRailProps> = ({ progress }) => {
       : completedCount < ALL_LEVELS.length
         ? `${Math.min(progress.currentStreak, 4)} / 4 aciertos`
         : '6 / 6 niveles';
+
+  const currentFact = ELECTRICAL_FACTS[factIndex];
 
   return (
     <aside className="hidden lg:block sticky top-[76px] self-start space-y-5">
@@ -116,6 +148,38 @@ export const RightRail: React.FC<RightRailProps> = ({ progress }) => {
             </span>
           </div>
         </div>
+      </section>
+
+      {/* Did you know? Lightweight curiosity card */}
+      <section className="rounded-2xl bg-white border border-stone-200 p-5 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Lightbulb className="w-4 h-4 text-sky-500" />
+            <h2 className="font-display text-sm font-extrabold text-slate-900">
+              ¿Sabías que…?
+            </h2>
+          </div>
+
+          <button
+            type="button"
+            onClick={() =>
+              setFactIndex((prev) => (prev + 1) % ELECTRICAL_FACTS.length)
+            }
+            aria-label="Ver otro dato curioso"
+            title="Otro dato"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-display font-bold text-slate-500 hover:text-slate-800 hover:bg-stone-100 transition-colors cursor-pointer"
+          >
+            <RefreshCw className="w-3 h-3" />
+            <span>Otro</span>
+          </button>
+        </div>
+
+        <p className="font-display text-xs font-extrabold text-slate-800">
+          {currentFact.title}
+        </p>
+        <p className="text-xs text-slate-600 leading-relaxed">
+          <MathText text={currentFact.body} />
+        </p>
       </section>
     </aside>
   );

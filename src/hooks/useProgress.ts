@@ -6,6 +6,7 @@ import {
   isLevelUnlocked,
   loadUserProgress,
   resetUserProgress,
+  sanitizeStudentName,
   saveUserProgress,
 } from '../utils/storage';
 
@@ -125,11 +126,11 @@ export function useProgress() {
   }, []);
 
   const setStudentName = useCallback((name: string) => {
-    const trimmed = name.trim();
-    if (!trimmed) return;
+    const cleaned = sanitizeStudentName(name).trim();
+    if (!cleaned) return;
     setProgress((prev) => ({
       ...prev,
-      studentName: trimmed,
+      studentName: cleaned,
     }));
   }, []);
 

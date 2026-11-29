@@ -3,6 +3,8 @@ import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Lightbulb } from 'lucide
 import { motion } from 'motion/react';
 import { Level, Unit } from '../types/circuit';
 import { CircuitDiagram } from './CircuitDiagram';
+import { Formula, FormulaList, isWideFormulaItem, SafeMathLine } from './Formula';
+import { Mascota } from './Mascota';
 import { MathText } from './MathText';
 
 interface TheoryScreenProps {
@@ -45,16 +47,22 @@ export const TheoryScreen: React.FC<TheoryScreenProps> = ({
 
       {/* Header Card */}
       <section className="duo-card p-6 sm:p-8 space-y-4">
-        <div className="flex items-center gap-2 font-display text-xs font-extrabold text-[#2B6C00]">
-          <BookOpen className="w-4 h-4" />
-          <span>
-            Unidad {unit.id}: {unit.title}
-          </span>
-        </div>
+        <div className="flex items-center justify-between gap-4">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 font-display text-xs font-extrabold text-[#2B6C00]">
+              <BookOpen className="w-4 h-4" />
+              <span>
+                Unidad {unit.id}: {unit.title}
+              </span>
+            </div>
 
-        <h1 className="font-display text-2xl sm:text-[32px] font-black text-[#171E12] leading-tight">
-          Nivel {level.id}: {level.title}
-        </h1>
+            <h1 className="font-display text-2xl sm:text-[32px] font-black text-[#171E12] leading-tight">
+              Nivel {level.id}: {level.title}
+            </h1>
+          </div>
+
+          <Mascota pose="teoria" size="sm" className="w-14 sm:w-16" />
+        </div>
 
         <p className="text-[15px] sm:text-[17px] text-[#3F4A36] leading-relaxed">
           <MathText text={theory.intro} />
@@ -91,21 +99,49 @@ export const TheoryScreen: React.FC<TheoryScreenProps> = ({
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div
+          className={`grid grid-cols-1 gap-4 ${
+            theory.formulas.some((f) => isWideFormulaItem(f.texList) || Boolean(f.steps?.length))
+              ? ''
+              : 'md:grid-cols-2'
+          }`}
+        >
           {theory.formulas.map((formula) => (
             <div
               key={formula.expression}
-              className="rounded-2xl bg-white border-2 border-[#1CB0F6]/40 p-5 space-y-2"
+              className="w-full rounded-2xl bg-white border-2 border-[#1CB0F6]/40 p-5 space-y-2 min-w-0"
             >
-              <div className="font-mono text-lg font-bold text-[#006599] tracking-tight">
-                <MathText text={formula.expression} />
-              </div>
-              <div className="font-display text-sm font-extrabold text-[#171E12]">
-                {formula.label}
-              </div>
-              <div className="text-xs text-[#3F4A36]">
-                <MathText text={formula.note} />
-              </div>
+              {formula.steps && formula.steps.length > 0 ? (
+                <div className="space-y-2.5">
+                  <div className="font-display text-base font-extrabold text-[#006599]">
+                    {formula.label}
+                  </div>
+                  <ol className="list-decimal list-inside space-y-1.5 text-sm text-[#171E12] leading-relaxed">
+                    {formula.steps.map((step, sIdx) => (
+                      <li key={sIdx}>
+                        <MathText text={step} />
+                      </li>
+                    ))}
+                  </ol>
+                  <div className="text-xs text-[#3F4A36] leading-relaxed pt-1.5 border-t border-slate-200/70">
+                    {formula.note}
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {formula.texList && formula.texList.length > 0 ? (
+                    <FormulaList formulas={formula.texList} colorClassName="text-[#006599]" />
+                  ) : (
+                    <Formula tex={formula.expression} variant="primary" className="text-[#006599]" />
+                  )}
+                  <div className="font-display text-sm font-extrabold text-[#171E12]">
+                    <MathText text={formula.label} />
+                  </div>
+                  <div className="text-xs text-[#3F4A36] leading-relaxed">
+                    <MathText text={formula.note} />
+                  </div>
+                </>
+              )}
             </div>
           ))}
         </div>
@@ -143,8 +179,8 @@ export const TheoryScreen: React.FC<TheoryScreenProps> = ({
                   <span className="w-6 h-6 rounded-full bg-[#EEF4E8] border-2 border-[#DAE7CC] text-[#2B6C00] font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
                     {idx + 1}
                   </span>
-                  <span className="leading-relaxed">
-                    <MathText text={step} />
+                  <span className="leading-relaxed min-w-0">
+                    <SafeMathLine text={step} formulaClassName="text-[#006599]" />
                   </span>
                 </li>
               ))}
@@ -153,13 +189,19 @@ export const TheoryScreen: React.FC<TheoryScreenProps> = ({
             <div className="pt-2">
               <div className="rounded-2xl bg-[#D7FFB8]/80 border-2 border-[#58CC02] px-4 py-3 flex items-center gap-2.5">
                 <CheckCircle2 className="w-5 h-5 text-[#2B6C00] shrink-0" />
-                <div>
+                <div className="min-w-0">
                   <span className="font-display text-xs text-[#1E5000] font-bold block">
                     Resultado verificado
                   </span>
-                  <span className="font-mono text-base font-bold text-[#1E5000]">
-                    <MathText text={theory.workedExample.result} />
-                  </span>
+                  <div className="text-base text-[#1E5000] mt-0.5">
+                    {theory.workedExample.resultTex ? (
+                      <Formula tex={theory.workedExample.resultTex} variant="inline" />
+                    ) : (
+                      <span className="font-mono font-bold">
+                        <MathText text={theory.workedExample.result} />
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>

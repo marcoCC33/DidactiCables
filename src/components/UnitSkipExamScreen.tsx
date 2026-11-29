@@ -5,6 +5,7 @@ import {
   Award,
   BookOpen,
   CheckCircle2,
+  CircuitBoard,
   FastForward,
   Map,
   RotateCcw,
@@ -16,12 +17,14 @@ import { buildUnitSkipExamQuestions } from '../data/curriculum';
 import { ElectricalUnit, Unit } from '../types/circuit';
 import { ELECTRICAL_UNITS, validateNumericAnswer } from '../utils/storage';
 import { CircuitDiagram } from './CircuitDiagram';
+import { Formula } from './Formula';
 import { MathText } from './MathText';
 
 interface UnitSkipExamScreenProps {
   targetUnit: Unit;
   onExit: () => void;
   onOpenFormula: () => void;
+  onOpenSymbols: () => void;
   onPassExam: (targetUnitId: number) => void;
   onGoToUnlockedUnit: (firstLevelId: number) => void;
 }
@@ -32,6 +35,7 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
   targetUnit,
   onExit,
   onOpenFormula,
+  onOpenSymbols,
   onPassExam,
   onGoToUnlockedUnit,
 }) => {
@@ -48,6 +52,7 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
   const [selectedUnit, setSelectedUnit] = useState<ElectricalUnit | null>(null);
   const [formatError, setFormatError] = useState<string | null>(null);
   const [sheetState, setSheetState] = useState<ExamSheetState>('idle');
+  const [sheetExercise, setSheetExercise] = useState(questions[0]);
   const [correctCount, setCorrectCount] = useState(0);
   const [finished, setFinished] = useState(false);
 
@@ -98,6 +103,7 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
       isCorrect = validation.isCorrect;
     }
 
+    setSheetExercise(exercise);
     if (isCorrect) {
       setCorrectCount((c) => c + 1);
       setSheetState('correct');
@@ -107,6 +113,11 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
   };
 
   const handleContinue = () => {
+    setSheetState('idle');
+    setSelectedOption(null);
+    setNumericValue('');
+    setSelectedUnit(null);
+    setFormatError(null);
     if (questionIndex + 1 < totalQuestions) {
       setQuestionIndex((idx) => idx + 1);
     } else {
@@ -330,11 +341,24 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
 
           <button
             type="button"
+            onClick={onOpenSymbols}
+            aria-label="Abrir guía de simbología"
+            title="Símbolos"
+            className="duo-btn-surface inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm text-[#6D28D9] whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <CircuitBoard className="w-4 h-4" />
+            <span className="hidden sm:inline">Símbolos</span>
+          </button>
+
+          <button
+            type="button"
             onClick={onOpenFormula}
-            className="duo-btn-surface inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm text-[#006599] whitespace-nowrap shrink-0 cursor-pointer"
+            aria-label="Abrir formulario rápido"
+            title="Formulario"
+            className="duo-btn-surface inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm text-[#006599] whitespace-nowrap shrink-0 cursor-pointer"
           >
             <BookOpen className="w-4 h-4" />
-            <span>Formulario</span>
+            <span className="hidden sm:inline">Formulario</span>
           </button>
         </div>
 
@@ -443,8 +467,8 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
                       setNumericValue(e.target.value);
                       if (formatError) setFormatError(null);
                     }}
-                    placeholder="Ej. 4.50"
-                    className={`flex-1 max-w-xs rounded-[16px] border-2 px-4 py-3.5 font-mono text-lg font-bold tabular-nums text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-all ${
+                    placeholder="Ingresa el valor"
+                    className={`flex-1 max-w-xs rounded-[16px] border-2 px-4 py-3.5 font-mono text-lg font-bold tabular-nums text-slate-900 placeholder:font-sans placeholder:text-base placeholder:font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-all ${
                       sheetState === 'correct'
                         ? 'bg-emerald-50 border-emerald-500'
                         : sheetState === 'wrong'
@@ -475,7 +499,10 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
                               : 'bg-white border-stone-200 hover:bg-stone-100 text-slate-700'
                           } ${isLocked ? 'cursor-default opacity-80' : 'cursor-pointer'}`}
                         >
-                          {u}
+                          <Formula
+                            tex={u === 'Ω' ? '\\Omega' : `\\text{${u}}`}
+                            variant="inline"
+                          />
                         </button>
                       );
                     })}
@@ -488,7 +515,7 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
                   </p>
                 ) : (
                   <p className="text-xs text-slate-500">
-                    Solo acepta hasta 2 decimales (punto o coma) · tolerancia ±3%. Elige o escribe la unidad.
+                    Solo acepta hasta 2 decimales (punto o coma). Elige o escribe la unidad.
                   </p>
                 )}
               </div>
@@ -524,13 +551,13 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
             transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }}
             role="status"
             aria-live="polite"
-            className={`fixed bottom-0 inset-x-0 z-40 border-t-2 shadow-2xl rounded-t-[24px] ${
+            className={`fixed bottom-0 inset-x-0 z-40 border-t-2 shadow-2xl rounded-t-[24px] max-h-[70dvh] overflow-y-auto md:max-h-none md:overflow-visible ${
               sheetState === 'correct'
                 ? 'bg-[#D7FFB8] border-[#58CC02]'
                 : 'bg-[#FFDFE0] border-[#FF4B4B]'
             }`}
           >
-            <div className="max-w-3xl mx-auto px-5 sm:px-8 py-5 sm:py-6">
+            <div className="max-w-3xl mx-auto px-5 sm:px-8 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:py-6">
               {sheetState === 'correct' ? (
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-start gap-3.5">
@@ -543,8 +570,8 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
                       </h2>
                       <p className="text-sm text-[#1E5000]">
                         Resultado verificado:{' '}
-                        <strong className="font-mono">
-                          <MathText text={exercise.correctAnswerDisplay} />
+                        <strong className="font-semibold">
+                          <MathText text={sheetExercise.correctAnswerDisplay} />
                         </strong>
                       </p>
                     </div>
@@ -570,12 +597,12 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
                     <div className="space-y-1.5">
                       <h2 className="font-display text-lg font-black text-[#93000A]">
                         Respuesta correcta:{' '}
-                        <span className="font-mono">
-                          <MathText text={exercise.correctAnswerDisplay} />
+                        <span className="font-sans font-semibold">
+                          <MathText text={sheetExercise.correctAnswerDisplay} />
                         </span>
                       </h2>
                       <ol className="space-y-1 text-sm text-[#93000A] list-decimal list-inside">
-                        {exercise.solutionSteps.map((step, i) => (
+                        {sheetExercise.solutionSteps.map((step, i) => (
                           <li key={i} className="leading-snug">
                             <MathText text={step} />
                           </li>

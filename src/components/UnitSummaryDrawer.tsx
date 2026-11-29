@@ -3,6 +3,7 @@ import { BookOpen, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { Unit } from '../types/circuit';
+import { Formula, FormulaList } from './Formula';
 import { MathText } from './MathText';
 
 interface UnitSummaryDrawerProps {
@@ -79,16 +80,35 @@ export const UnitSummaryDrawer: React.FC<UnitSummaryDrawerProps> = ({
                   <p className="text-sm text-slate-600 leading-relaxed">
                     <MathText text={lvl.theory.intro} />
                   </p>
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     {lvl.theory.formulas.map((f) => (
                       <div
                         key={f.expression}
-                        className="rounded-xl bg-stone-50 border border-stone-200 px-4 py-3"
+                        className="rounded-xl bg-stone-50 border border-stone-200 px-4 py-3 min-w-0"
                       >
-                        <div className="font-mono text-sm font-bold text-slate-900">
-                          <MathText text={f.expression} />
-                        </div>
-                        <div className="text-xs text-slate-500 mt-0.5">{f.label}</div>
+                        {f.steps && f.steps.length > 0 ? (
+                          <div className="space-y-1.5">
+                            <div className="font-display text-xs font-extrabold text-[#006599]">
+                              {f.label}
+                            </div>
+                            <ol className="list-decimal list-inside space-y-1 text-xs text-slate-700 leading-relaxed">
+                              {f.steps.map((step, sIdx) => (
+                                <li key={sIdx}>
+                                  <MathText text={step} />
+                                </li>
+                              ))}
+                            </ol>
+                          </div>
+                        ) : (
+                          <>
+                            {f.texList && f.texList.length > 0 ? (
+                              <FormulaList formulas={f.texList} colorClassName="text-[#006599]" />
+                            ) : (
+                              <Formula tex={f.expression} variant="primary" className="text-[#006599]" />
+                            )}
+                            <div className="text-xs font-semibold text-slate-700 mt-1.5">{f.label}</div>
+                          </>
+                        )}
                       </div>
                     ))}
                   </div>

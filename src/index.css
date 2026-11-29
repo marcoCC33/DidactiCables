@@ -3,10 +3,14 @@
 @theme {
   --font-display: "Nunito", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Commissioner", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Source Code Pro", ui-monospace, SFMono-Regular, monospace;
+  --font-mono: "Nunito", ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
+  html {
+    scrollbar-gutter: stable;
+  }
+
   body {
     font-family: var(--font-sans);
     background-color: #FAFAF9; /* bg-stone-50 */
@@ -153,12 +157,25 @@
   }
 }
 
+@keyframes wire-pulse {
+  0% {
+    stroke-dashoffset: 180;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
 .animate-node-ring {
   animation: node-ring-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
 .animate-float-bubble {
   animation: float-bubble 2.4s ease-in-out infinite;
+}
+
+.animate-wire-pulse {
+  animation: wire-pulse 1.8s linear infinite;
 }
 
 /* Remove native number input spinners */
@@ -173,6 +190,10 @@ input[type="number"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .wire-electron {
+    display: none;
+  }
+
   *,
   *::before,
   *::after {

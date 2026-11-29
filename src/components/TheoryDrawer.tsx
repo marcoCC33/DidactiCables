@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { Level, Unit } from '../types/circuit';
 import { CircuitDiagram } from './CircuitDiagram';
+import { Formula, FormulaList, SafeMathLine } from './Formula';
 import { MathText } from './MathText';
 
 interface TheoryDrawerProps {
@@ -109,17 +110,39 @@ export const TheoryDrawer: React.FC<TheoryDrawerProps> = ({
                   {theory.formulas.map((f) => (
                     <div
                       key={f.expression}
-                      className="rounded-2xl bg-[#D2ECFF]/45 border-2 border-[#1CB0F6]/50 p-4"
+                      className="rounded-2xl bg-[#D2ECFF]/45 border-2 border-[#1CB0F6]/50 p-4 min-w-0"
                     >
-                      <div className="font-mono text-base font-bold text-[#006599]">
-                        <MathText text={f.expression} />
-                      </div>
-                      <div className="mt-1 font-display text-xs font-extrabold text-[#171E12]">
-                        {f.label}
-                      </div>
-                      <div className="text-xs text-[#3F4A36]">
-                        <MathText text={f.note} />
-                      </div>
+                      {f.steps && f.steps.length > 0 ? (
+                        <div className="space-y-2">
+                          <div className="font-display text-sm font-extrabold text-[#006599]">
+                            {f.label}
+                          </div>
+                          <ol className="list-decimal list-inside space-y-1 text-xs text-[#171E12] leading-relaxed">
+                            {f.steps.map((step, sIdx) => (
+                              <li key={sIdx}>
+                                <MathText text={step} />
+                              </li>
+                            ))}
+                          </ol>
+                          <div className="text-[11px] text-[#3F4A36] leading-relaxed pt-1 border-t border-slate-200/70">
+                            {f.note}
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          {f.texList && f.texList.length > 0 ? (
+                            <FormulaList formulas={f.texList} colorClassName="text-[#006599]" />
+                          ) : (
+                            <Formula tex={f.expression} variant="primary" className="text-[#006599]" />
+                          )}
+                          <div className="mt-2 font-display text-xs font-extrabold text-[#171E12]">
+                            <MathText text={f.label} />
+                          </div>
+                          <div className="text-xs text-[#3F4A36] leading-relaxed">
+                            <MathText text={f.note} />
+                          </div>
+                        </>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -140,14 +163,20 @@ export const TheoryDrawer: React.FC<TheoryDrawerProps> = ({
                 <ol className="space-y-2 text-xs sm:text-sm text-[#3F4A36] list-decimal list-inside">
                   {theory.workedExample.steps.map((step, i) => (
                     <li key={i} className="leading-snug">
-                      <MathText text={step} />
+                      <SafeMathLine text={step} formulaClassName="text-[#006599]" />
                     </li>
                   ))}
                 </ol>
                 <div className="rounded-2xl bg-[#D7FFB8]/80 border-2 border-[#58CC02] px-4 py-2.5 flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-[#2B6C00] shrink-0" />
-                  <span className="font-mono text-sm font-bold text-[#1E5000]">
-                    <MathText text={theory.workedExample.result} />
+                  <span className="text-sm text-[#1E5000] min-w-0">
+                    {theory.workedExample.resultTex ? (
+                      <Formula tex={theory.workedExample.resultTex} variant="inline" />
+                    ) : (
+                      <span className="font-mono font-bold">
+                        <MathText text={theory.workedExample.result} />
+                      </span>
+                    )}
                   </span>
                 </div>
               </div>

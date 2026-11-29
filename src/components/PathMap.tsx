@@ -15,6 +15,7 @@ import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { Level, Unit, UserProgress } from '../types/circuit';
 import { canTakeUnitSkipExam, isLevelUnlocked } from '../utils/storage';
 import { LevelNode, NodeVisualState } from './LevelNode';
+import { MathText } from './MathText';
 import { UnitBanner } from './UnitBanner';
 import { UnitSummaryDrawer } from './UnitSummaryDrawer';
 
@@ -40,6 +41,13 @@ const POPOVER_BTN_CLASS = {
   purple: 'duo-btn-violet',
 } as const;
 
+const WIRE_COLORS = {
+  green: { sheath: '#047857', core: '#10B981', glow: '#34D399' },
+  blue: { sheath: '#0369A1', core: '#0EA5E9', glow: '#38BDF8' },
+  purple: { sheath: '#6D28D9', core: '#8B5CF6', glow: '#A78BFA' },
+  gold: { sheath: '#B45309', core: '#F59E0B', glow: '#FDE047' },
+} as const;
+
 export const PathMap: React.FC<PathMapProps> = ({
   progress,
   onSelectLevel,
@@ -60,14 +68,22 @@ export const PathMap: React.FC<PathMapProps> = ({
   ).length;
   const isFirstVisit = completedCount === 0;
 
+  const nextIncompleteLevel = ALL_LEVELS.find(
+    (lvl) =>
+      isLevelUnlocked(lvl.id, progress) &&
+      !progress.completedLevels[lvl.id]?.completed
+  );
   const currentLevel =
-    ALL_LEVELS.find(
-      (lvl) =>
-        isLevelUnlocked(lvl.id, progress) &&
-        !progress.completedLevels[lvl.id]?.completed
-    ) ?? ALL_LEVELS[ALL_LEVELS.length - 1];
+    nextIncompleteLevel ?? ALL_LEVELS[ALL_LEVELS.length - 1];
+  const nextIncompleteUnit = nextIncompleteLevel
+    ? CURRICULUM.find((u) => u.id === nextIncompleteLevel.unitId)
+    : undefined;
 
   useEffect(() => {
+    if (!nextIncompleteLevel) {
+      setShowContinueFab(false);
+      return;
+    }
     const el = currentNodeRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
 
@@ -80,7 +96,7 @@ export const PathMap: React.FC<PathMapProps> = ({
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, [currentLevel.id]);
+  }, [nextIncompleteLevel?.id]);
 
   useEffect(() => {
     if (selectedLevelId === null && pendingSkipUnit === null) return;
@@ -144,6 +160,10 @@ export const PathMap: React.FC<PathMapProps> = ({
         const unitCompletedCount = unit.levels.filter(
           (l) => progress.completedLevels[l.id]?.completed
         ).length;
+        const isUnitPerfect = unit.levels.every((l) => {
+          const c = progress.completedLevels[l.id];
+          return Boolean(c?.completed && c.bestScore >= 100);
+        });
         const canSkip = canTakeUnitSkipExam(unit.id, progress);
 
         return (
@@ -155,31 +175,111 @@ export const PathMap: React.FC<PathMapProps> = ({
             <UnitBanner
               unit={unit}
               completedCount={unitCompletedCount}
+              isPerfect={isUnitPerfect}
               canSkipUnit={canSkip}
               onOpenUnitSummary={setSummaryUnit}
               onRequestSkipUnit={setPendingSkipUnit}
             />
 
-            {/* Zigzag path container */}
-            <div className="relative flex flex-col items-center py-4">
-              {unit.levels.length >= 2 && (
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 240 160"
-                  className="pointer-events-none absolute top-[72px] left-1/2 -translate-x-1/2 w-[240px] h-[160px] overflow-visible"
-                >
-                  <path
-                    d={`M ${120 + (ZIGZAG_OFFSETS[(unit.levels[0].id - 1) % ZIGZAG_OFFSETS.length] ?? -44)} 18 C 120 75, 120 85, ${120 + (ZIGZAG_OFFSETS[(unit.levels[1].id - 1) % ZIGZAG_OFFSETS.length] ?? 44)} 146`}
-                    fill="none"
-                    stroke="#D6D3D1"
-                    strokeWidth="4"
-                    strokeDasharray="8 8"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              )}
+            {/* Zigzag path container (B + C cable, golden when unit has all stars) */}
+            <div className="relative flex flex-col items-center py-3 overflow-x-clip">
+              {unit.levels.length >= 2 && (() => {
+                const startX =
+                  120 + (ZIGZAG_OFFSETS[(unit.levels[0].id - 1) % ZIGZAG_OFFSETS.length] ?? -44);
+                const endX =
+                  120 + (ZIGZAG_OFFSETS[(unit.levels[1].id - 1) % ZIGZAG_OFFSETS.length] ?? 44);
 
-              <div className="relative z-10 flex flex-col items-center gap-12 w-full">
+                const term1X = startX;
+                const term1Y = 112;
+                const term2X = endX - 36;
+                const term2Y = 224;
+                const wirePath = `M ${term1X} ${term1Y} C ${term1X} 186, ${term1X + 12} ${term2Y}, ${term2X} ${term2Y}`;
+
+                const isNode1Done = Boolean(
+                  progress.completedLevels[unit.levels[0].id]?.completed
+                );
+                const activePalette = isUnitPerfect
+                  ? WIRE_COLORS.gold
+                  : WIRE_COLORS[unit.accentColor];
+                const terminalColor = isNode1Done ? activePalette.sheath : '#94A3B8';
+
+                return (
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 240 268"
+                    className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 w-[240px] h-[268px] overflow-visible"
+                  >
+                    {isNode1Done ? (
+                      <>
+                        <path
+                          d={wirePath}
+                          fill="none"
+                          stroke={activePalette.core}
+                          strokeWidth="3.5"
+                          strokeLinecap="round"
+                        />
+                        {['0s', '0.75s', '1.5s'].map((beginOffset) => (
+                          <g key={beginOffset} className="wire-electron">
+                            <circle r="6" fill={activePalette.glow} opacity="0.35">
+                              <animateMotion
+                                dur="2.25s"
+                                begin={beginOffset}
+                                repeatCount="indefinite"
+                                path={wirePath}
+                              />
+                            </circle>
+                            <circle
+                              r="3.2"
+                              fill="#FFFFFF"
+                              stroke={activePalette.sheath}
+                              strokeWidth="1.2"
+                            >
+                              <animateMotion
+                                dur="2.25s"
+                                begin={beginOffset}
+                                repeatCount="indefinite"
+                                path={wirePath}
+                              />
+                            </circle>
+                          </g>
+                        ))}
+                      </>
+                    ) : (
+                      <path
+                        d={wirePath}
+                        fill="none"
+                        stroke="#CBD5E1"
+                        strokeWidth="2.8"
+                        strokeDasharray="6 6"
+                        strokeLinecap="round"
+                      />
+                    )}
+
+                    {/* Terminal connectors */}
+                    <rect
+                      x={term1X - 5}
+                      y={term1Y - 3}
+                      width="10"
+                      height="8"
+                      rx="2.5"
+                      fill={terminalColor}
+                    />
+                    <circle cx={term1X} cy={term1Y + 5} r="2.2" fill="#FFFFFF" />
+
+                    <rect
+                      x={term2X - 5}
+                      y={term2Y - 5}
+                      width="8"
+                      height="10"
+                      rx="2.5"
+                      fill={terminalColor}
+                    />
+                    <circle cx={term2X - 5} cy={term2Y} r="2.2" fill="#FFFFFF" />
+                  </svg>
+                );
+              })()}
+
+              <div className="relative z-10 flex flex-col items-center gap-10 w-full">
                 {unit.levels.map((level) => {
                   const state = getNodeState(level.id);
                   const completion = progress.completedLevels[level.id];
@@ -198,6 +298,7 @@ export const PathMap: React.FC<PathMapProps> = ({
                       state={state}
                       stars={stars}
                       isFirstVisit={isFirstVisit && level.id === 1}
+                      showMascot={isPrimaryCurrent}
                       isSelected={selectedLevelId === level.id}
                       offsetX={offsetX}
                       nodeRef={isPrimaryCurrent ? currentNodeRef : undefined}
@@ -274,7 +375,7 @@ export const PathMap: React.FC<PathMapProps> = ({
                     </div>
 
                     <p className="text-sm text-slate-600 leading-relaxed">
-                      {selectedLevel.subtitle}
+                      <MathText text={selectedLevel.subtitle} />
                     </p>
 
                     <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500">
@@ -444,21 +545,23 @@ export const PathMap: React.FC<PathMapProps> = ({
         )}
       </AnimatePresence>
 
-      {/* Floating "Continuar" pill when active node is scrolled out of view */}
+      {/* Sticky "Continuar" pill: colored by active unit, hidden once all levels are completed */}
       <AnimatePresence>
-        {showContinueFab && (
-          <motion.button
-            type="button"
-            initial={{ y: 20, opacity: 0, scale: 0.92 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: 20, opacity: 0, scale: 0.92 }}
-            transition={{ duration: 0.18 }}
-            onClick={handleScrollToCurrent}
-            className="duo-btn-green fixed right-4 bottom-20 lg:bottom-6 z-20 inline-flex items-center gap-2 px-5 py-3 !rounded-full text-sm shadow-lg cursor-pointer"
-          >
-            <Play className="w-4 h-4 fill-current" />
-            <span>Continuar · Nivel {currentLevel.id}</span>
-          </motion.button>
+        {showContinueFab && nextIncompleteLevel && nextIncompleteUnit && (
+          <div className="sticky bottom-20 lg:bottom-6 z-20 flex justify-end pointer-events-none">
+            <motion.button
+              type="button"
+              initial={{ y: 16, opacity: 0, scale: 0.92 }}
+              animate={{ y: 0, opacity: 1, scale: 1 }}
+              exit={{ y: 16, opacity: 0, scale: 0.92 }}
+              transition={{ duration: 0.18 }}
+              onClick={handleScrollToCurrent}
+              className={`pointer-events-auto ${POPOVER_BTN_CLASS[nextIncompleteUnit.accentColor]} inline-flex items-center gap-2 px-5 py-3 !rounded-full text-sm shadow-lg cursor-pointer`}
+            >
+              <Play className="w-4 h-4 fill-current" />
+              <span>Continuar · Nivel {nextIncompleteLevel.id}</span>
+            </motion.button>
+          </div>
         )}
       </AnimatePresence>
 

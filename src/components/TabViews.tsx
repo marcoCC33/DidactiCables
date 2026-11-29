@@ -4,18 +4,25 @@ import {
   BookOpen,
   Check,
   CheckCircle2,
+  Circle,
   Flame,
+  Lightbulb,
   Lock,
   Network,
   Pencil,
+  RefreshCw,
   Sparkles,
   Split,
   Star,
+  Target,
   Trophy,
   Zap,
 } from 'lucide-react';
 import { ALL_LEVELS, CURRICULUM } from '../data/curriculum';
 import { UserProgress } from '../types/circuit';
+import { sanitizeStudentName } from '../utils/storage';
+import { Formula, FormulaList } from './Formula';
+import { Mascota } from './Mascota';
 import { MathText } from './MathText';
 import { ProgressRing } from './ProgressRing';
 
@@ -34,17 +41,21 @@ const UNIT_BORDER = {
 export const FormulasView: React.FC = () => {
   return (
     <div className="space-y-6 pb-24 lg:pb-12">
-      <header className="space-y-1">
-        <div className="flex items-center gap-2 font-display text-xs font-extrabold uppercase tracking-wider text-emerald-700">
-          <BookOpen className="w-4 h-4" />
-          <span>Referencia rápida</span>
+      <header className="flex items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 font-display text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+            <BookOpen className="w-4 h-4" />
+            <span>Referencia rápida</span>
+          </div>
+          <h1 className="font-display text-2xl font-black text-slate-900">
+            Formulario de Corriente Directa
+          </h1>
+          <p className="text-sm text-slate-600">
+            Todas las ecuaciones esenciales organizadas por unidad.
+          </p>
         </div>
-        <h1 className="font-display text-2xl font-black text-slate-900">
-          Formulario de Corriente Directa
-        </h1>
-        <p className="text-sm text-slate-600">
-          Todas las ecuaciones esenciales organizadas por unidad.
-        </p>
+
+        <Mascota pose="teoria" size="sm" className="w-14 sm:w-16" />
       </header>
 
       <div className="space-y-6">
@@ -61,22 +72,44 @@ export const FormulasView: React.FC = () => {
               </h2>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               {unit.levels.map((lvl) =>
                 lvl.theory.formulas.map((f, idx) => (
                   <div
                     key={`${lvl.id}-${idx}`}
-                    className={`rounded-2xl border p-4 bg-white ${UNIT_BORDER[unit.accentColor]}`}
+                    className={`w-full rounded-2xl border p-4 sm:p-5 bg-white min-w-0 ${UNIT_BORDER[unit.accentColor]}`}
                   >
-                    <div className="font-mono text-base sm:text-lg font-bold text-slate-900">
-                      <MathText text={f.expression} />
-                    </div>
-                    <div className="mt-1 font-display text-sm font-extrabold text-slate-800">
-                      {f.label}
-                    </div>
-                    <div className="text-xs text-slate-600 mt-0.5">
-                      <MathText text={f.note} />
-                    </div>
+                    {f.steps && f.steps.length > 0 ? (
+                      <div className="space-y-2.5">
+                        <div className="font-display text-base font-extrabold text-[#006599]">
+                          {f.label}
+                        </div>
+                        <ol className="list-decimal list-inside space-y-1.5 text-sm text-slate-700 leading-relaxed">
+                          {f.steps.map((step, sIdx) => (
+                            <li key={sIdx}>
+                              <MathText text={step} />
+                            </li>
+                          ))}
+                        </ol>
+                        <div className="text-xs text-slate-500 pt-1.5 border-t border-slate-200/70 leading-relaxed">
+                          {f.note}
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        {f.texList && f.texList.length > 0 ? (
+                          <FormulaList formulas={f.texList} colorClassName="text-[#006599]" />
+                        ) : (
+                          <Formula tex={f.expression} variant="primary" className="text-[#006599]" />
+                        )}
+                        <div className="mt-2 font-display text-sm font-extrabold text-slate-800">
+                          <MathText text={f.label} />
+                        </div>
+                        <div className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                          <MathText text={f.note} />
+                        </div>
+                      </>
+                    )}
                   </div>
                 ))
               )}
@@ -84,13 +117,51 @@ export const FormulasView: React.FC = () => {
           </section>
         ))}
 
-        <div className="rounded-2xl bg-white border border-stone-200 p-4 space-y-1">
+        <div className="rounded-2xl bg-white border border-stone-200 p-4 sm:p-5 space-y-2">
           <div className="font-display text-xs font-extrabold uppercase tracking-wider text-slate-500">
             Unidades del Sistema Internacional
           </div>
-          <div className="font-mono text-sm font-bold text-slate-800">
-            V (Voltios) · I (Amperios, A) · R (Ohmios, Ω) · P (Vatios, W)
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm sm:text-base text-slate-800">
+            <Formula tex="V\;(\text{Voltios})" variant="inline" />
+            <span className="text-slate-400">·</span>
+            <Formula tex="I\;(\text{Amperios, A})" variant="inline" />
+            <span className="text-slate-400">·</span>
+            <Formula tex="R\;(\text{Ohmios, }\Omega)" variant="inline" />
+            <span className="text-slate-400">·</span>
+            <Formula tex="P\;(\text{Vatios, W})" variant="inline" />
           </div>
+        </div>
+
+        <div className="rounded-2xl bg-white border border-stone-200 p-4 sm:p-5 space-y-2.5">
+          <div className="font-display text-xs font-extrabold uppercase tracking-wider text-slate-500">
+            Conversión de unidades (múltiplos y submúltiplos)
+          </div>
+          <ul className="divide-y divide-slate-200/70 text-sm text-slate-800">
+            <li className="py-2 first:pt-0 last:pb-0">
+              <Formula
+                tex="\text{k}\Omega \leftrightarrow \Omega:\quad \text{k}\Omega \to \Omega\;(\times\,1{,}000) \;\cdot\; \Omega \to \text{k}\Omega\;(\div\,1{,}000)"
+                variant="inline"
+              />
+            </li>
+            <li className="py-2 first:pt-0 last:pb-0">
+              <Formula
+                tex="\text{mA} \leftrightarrow \text{A}:\quad \text{mA} \to \text{A}\;(\div\,1{,}000) \;\cdot\; \text{A} \to \text{mA}\;(\times\,1{,}000)"
+                variant="inline"
+              />
+            </li>
+            <li className="py-2 first:pt-0 last:pb-0">
+              <Formula
+                tex="\text{mV},\,\text{mW}:\quad \text{mili} \to \text{base}\;(\div\,1{,}000) \;\cdot\; \text{base} \to \text{mili}\;(\times\,1{,}000)"
+                variant="inline"
+              />
+            </li>
+            <li className="py-2 first:pt-0 last:pb-0">
+              <Formula
+                tex="\text{M (mega)}:\quad \text{base} \to \text{M}\;(\div\,1{,}000{,}000) \;\cdot\; \text{k} \to \text{M}\;(\div\,1{,}000)"
+                variant="inline"
+              />
+            </li>
+          </ul>
         </div>
       </div>
     </div>
@@ -164,7 +235,7 @@ export const AchievementsView: React.FC<ProgressViewProps> = ({ progress }) => {
     },
     {
       id: 'unit-3',
-      title: 'Analista de Redes',
+      title: 'Dominio de Circuitos',
       description: 'Completa los 2 niveles de la Unidad 3.',
       unlocked: isUnitDone(3),
       progressText: `${CURRICULUM[2].levels.filter((l) => progress.completedLevels[l.id]?.completed).length}/2`,
@@ -173,7 +244,7 @@ export const AchievementsView: React.FC<ProgressViewProps> = ({ progress }) => {
     },
     {
       id: 'all-levels',
-      title: 'Ingeniero en CD',
+      title: 'Curso completado',
       description: 'Completa los 6 niveles de DidactiCables.',
       unlocked: completedCount === ALL_LEVELS.length,
       progressText: `${completedCount}/${ALL_LEVELS.length}`,
@@ -255,20 +326,60 @@ interface ProfileViewProps {
   onUpdateName: (name: string) => void;
 }
 
+const MOBILE_FACTS = [
+  {
+    title: '¿Quién fue Georg Simon Ohm?',
+    body: 'En 1827, este físico alemán publicó su famosa ley V = I·R usando pilas rudimentarias e hilos de cobre; al principio casi nadie le creyó.',
+  },
+  {
+    title: '¿Por qué se llama amperio?',
+    body: 'La unidad de corriente (A) honra a André-Marie Ampère, pionero del electromagnetismo que describió cómo interactúan dos cables con corriente.',
+  },
+  {
+    title: 'El origen del voltio',
+    body: 'Debe su nombre a Alessandro Volta, quien inventó en 1800 la primera pila eléctrica capaz de producir una corriente directa continua.',
+  },
+  {
+    title: 'Kirchhoff a los 21 años',
+    body: 'Gustav Kirchhoff formuló sus leyes de corrientes y voltajes en 1845 cuando todavía era estudiante universitario de 21 años.',
+  },
+];
+
 export const ProfileView: React.FC<ProfileViewProps> = ({
   progress,
   onUpdateName,
 }) => {
   const [editingName, setEditingName] = useState(false);
   const [draftName, setDraftName] = useState(progress.studentName ?? '');
+  const [factIndex, setFactIndex] = useState(0);
 
   const completedCount = ALL_LEVELS.filter(
     (l) => progress.completedLevels[l.id]?.completed
   ).length;
 
+  const missionDone =
+    completedCount === 0
+      ? false
+      : completedCount < ALL_LEVELS.length
+        ? progress.currentStreak >= 4
+        : true;
+  const missionTitle =
+    completedCount === 0
+      ? 'Completa tu primer nivel (+40 XP)'
+      : completedCount < ALL_LEVELS.length
+        ? 'Logra una racha de 4 aciertos seguidos'
+        : '¡Completaste todos los niveles del curso!';
+  const missionProgressText =
+    completedCount === 0
+      ? '0 / 1 nivel'
+      : completedCount < ALL_LEVELS.length
+        ? `${Math.min(progress.currentStreak, 4)} / 4 aciertos`
+        : '6 / 6 niveles';
+  const currentFact = MOBILE_FACTS[factIndex];
+
   const handleSaveName = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleaned = draftName.trim();
+    const cleaned = sanitizeStudentName(draftName).trim();
     if (cleaned) {
       onUpdateName(cleaned);
     }
@@ -277,48 +388,52 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   return (
     <div className="space-y-6 pb-24 lg:pb-12">
-      <header className="space-y-1">
-        <div className="flex items-center gap-2 font-display text-xs font-extrabold uppercase tracking-wider text-emerald-700">
-          <Award className="w-4 h-4" />
-          <span>Tu avance guardado en este navegador</span>
-        </div>
-        {editingName ? (
-          <form onSubmit={handleSaveName} className="flex items-center gap-2 pt-1">
-            <input
-              type="text"
-              maxLength={32}
-              autoFocus
-              value={draftName}
-              onChange={(e) => setDraftName(e.target.value)}
-              className="flex-1 max-w-xs rounded-xl border-2 border-emerald-400 bg-white px-3 py-1.5 font-display text-lg font-extrabold text-slate-900 focus:outline-none"
-            />
-            <button
-              type="submit"
-              className="duo-btn-green px-3.5 py-2 text-xs inline-flex items-center gap-1 cursor-pointer"
-            >
-              <Check className="w-4 h-4" />
-              <span>Guardar</span>
-            </button>
-          </form>
-        ) : (
-          <div className="flex items-center gap-2.5">
-            <h1 className="font-display text-2xl font-black text-slate-900">
-              {progress.studentName || 'Perfil de aprendizaje'}
-            </h1>
-            <button
-              type="button"
-              onClick={() => {
-                setDraftName(progress.studentName ?? '');
-                setEditingName(true);
-              }}
-              aria-label="Cambiar nombre"
-              title="Cambiar nombre"
-              className="w-8 h-8 rounded-xl hover:bg-stone-200/70 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-colors cursor-pointer"
-            >
-              <Pencil className="w-4 h-4" />
-            </button>
+      <header className="flex items-center justify-between gap-4">
+        <div className="space-y-1 flex-1 min-w-0">
+          <div className="flex items-center gap-2 font-display text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+            <Award className="w-4 h-4 shrink-0" />
+            <span>Tu avance guardado en este navegador</span>
           </div>
-        )}
+          {editingName ? (
+            <form onSubmit={handleSaveName} className="flex items-center gap-2 pt-1 w-full">
+              <input
+                type="text"
+                maxLength={32}
+                autoFocus
+                value={draftName}
+                onChange={(e) => setDraftName(sanitizeStudentName(e.target.value))}
+                className="flex-1 min-w-0 w-full rounded-xl border-2 border-emerald-400 bg-white px-3 py-1.5 font-display text-base sm:text-lg font-extrabold text-slate-900 focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="duo-btn-green px-3.5 py-2 text-xs inline-flex items-center gap-1 shrink-0 cursor-pointer"
+              >
+                <Check className="w-4 h-4" />
+                <span>Guardar</span>
+              </button>
+            </form>
+          ) : (
+            <div className="flex items-center gap-2.5">
+              <h1 className="font-display text-2xl font-black text-slate-900 truncate">
+                {progress.studentName || 'Perfil de aprendizaje'}
+              </h1>
+              <button
+                type="button"
+                onClick={() => {
+                  setDraftName(progress.studentName ?? '');
+                  setEditingName(true);
+                }}
+                aria-label="Cambiar nombre"
+                title="Cambiar nombre"
+                className="w-8 h-8 rounded-xl hover:bg-stone-200/70 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+              >
+                <Pencil className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+        </div>
+
+        {!editingName && <Mascota pose="bienvenida" size="sm" className="w-14 sm:w-16" />}
       </header>
 
       {/* Progress Ring + Key Metrics */}
@@ -407,6 +522,64 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           })}
         </div>
       </section>
+
+      {/* Mobile-only Mission & Fun Fact (shown in RightRail on lg+) */}
+      <div className="lg:hidden space-y-4">
+        <section className="rounded-2xl bg-white border border-stone-200 p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <Target className="w-4 h-4 text-amber-500" />
+            <h2 className="font-display text-sm font-extrabold text-slate-900">
+              Misión de hoy
+            </h2>
+          </div>
+
+          <div className="flex items-start gap-2.5">
+            {missionDone ? (
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+            ) : (
+              <Circle className="w-5 h-5 text-stone-300 shrink-0 mt-0.5" />
+            )}
+            <div className="space-y-1">
+              <p className="text-sm font-medium text-slate-800 leading-snug">
+                {missionTitle}
+              </p>
+              <span className="font-display text-xs font-extrabold text-amber-700 tabular-nums">
+                {missionProgressText}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <section className="rounded-2xl bg-white border border-stone-200 p-5 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Lightbulb className="w-4 h-4 text-sky-500" />
+              <h2 className="font-display text-sm font-extrabold text-slate-900">
+                ¿Sabías que…?
+              </h2>
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                setFactIndex((prev) => (prev + 1) % MOBILE_FACTS.length)
+              }
+              aria-label="Ver otro dato curioso"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-display font-bold text-slate-500 hover:text-slate-800 hover:bg-stone-100 transition-colors cursor-pointer"
+            >
+              <RefreshCw className="w-3 h-3" />
+              <span>Otro</span>
+            </button>
+          </div>
+
+          <p className="font-display text-xs font-extrabold text-slate-800">
+            {currentFact.title}
+          </p>
+          <p className="text-xs text-slate-600 leading-relaxed">
+            <MathText text={currentFact.body} />
+          </p>
+        </section>
+      </div>
     </div>
   );
 };

@@ -15,6 +15,21 @@ export const DEFAULT_PROGRESS: UserProgress = {
   teacherUnlockAll: false,
 };
 
+/**
+ * Permite únicamente letras (con acentos/ñ), números, espacios y guion medio.
+ * Elimina cualquier etiqueta HTML, símbolo de código o carácter potencialmente malicioso.
+ */
+export function sanitizeStudentName(raw: string): string {
+  return raw
+    .replace(/[^\p{L}\p{N}\s-]/gu, '')
+    .replace(/\s{2,}/g, ' ')
+    .slice(0, 32);
+}
+
+export function hasDisallowedNameChars(raw: string): boolean {
+  return /[^\p{L}\p{N}\s-]/u.test(raw);
+}
+
 export function loadUserProgress(): UserProgress {
   try {
     const raw =
@@ -41,10 +56,11 @@ export function loadUserProgress(): UserProgress {
         )
       : [];
 
-    const studentName =
-      typeof parsed.studentName === 'string' && parsed.studentName.trim().length > 0
-        ? parsed.studentName.trim()
-        : null;
+    const sanitized =
+      typeof parsed.studentName === 'string'
+        ? sanitizeStudentName(parsed.studentName).trim()
+        : '';
+    const studentName = sanitized.length > 0 ? sanitized : null;
 
     return {
       version: 3,

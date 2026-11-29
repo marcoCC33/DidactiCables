@@ -78,9 +78,9 @@ export const TopBar: React.FC<TopBarProps> = ({
         </button>
 
         {/* Center/Right: 3 cohesive stat chips matching TopBar typography */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
           <div
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-stone-100/90 border border-stone-200/80 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded-full bg-stone-100/90 border border-stone-200/80 whitespace-nowrap shrink-0"
             title="Puntos XP acumulados"
           >
             <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
@@ -90,7 +90,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           </div>
 
           <div
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-stone-100/90 border border-stone-200/80 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded-full bg-stone-100/90 border border-stone-200/80 whitespace-nowrap shrink-0"
             title="Racha de aciertos consecutivos"
           >
             <Flame
@@ -106,7 +106,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           </div>
 
           <div
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-stone-100/90 border border-stone-200/80 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded-full bg-stone-100/90 border border-stone-200/80 whitespace-nowrap shrink-0"
             title="Niveles completados"
           >
             <Star className="w-3.5 h-3.5 text-emerald-600 fill-emerald-500" />
@@ -121,7 +121,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             onClick={onOpenTeacherMode}
             aria-label="Modo Docente"
             title="Modo Docente"
-            className="ml-0.5 sm:ml-1 inline-flex items-center justify-center gap-1.5 min-w-[40px] h-9 px-2 sm:px-3 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-stone-100 font-display text-xs sm:text-sm font-extrabold transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 cursor-pointer"
+            className="ml-0.5 sm:ml-1 inline-flex items-center justify-center gap-1.5 min-w-[38px] sm:min-w-[40px] h-9 px-2 sm:px-3 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-stone-100 font-display text-xs sm:text-sm font-extrabold transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 cursor-pointer"
           >
             <GraduationCap className="w-4 h-4 text-slate-500" />
             <span className="hidden md:inline">Modo Docente</span>
