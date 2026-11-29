@@ -3,16 +3,21 @@ import { ALL_LEVELS, getLevelById, getUnitById, getUnitByLevelId } from './data/
 import { SessionResult } from './types/circuit';
 import { useProgress } from './hooks/useProgress';
 import { TopBar } from './components/TopBar';
-import { LearningMap } from './components/LearningMap';
+import { BottomNav, ShellTab, SideNav } from './components/NavigationShell';
+import { PathMap } from './components/PathMap';
+import { RightRail } from './components/RightRail';
+import { AchievementsView, FormulasView, ProfileView } from './components/TabViews';
 import { TheoryScreen } from './components/TheoryScreen';
 import { ExerciseScreen } from './components/ExerciseScreen';
 import { ResultsScreen } from './components/ResultsScreen';
 import { UnitSkipExamScreen } from './components/UnitSkipExamScreen';
 import { FormulaDrawer } from './components/FormulaDrawer';
+import { SymbolsDrawer } from './components/SymbolsDrawer';
 import { TheoryDrawer } from './components/TheoryDrawer';
 import { TeacherModeModal } from './components/TeacherModeModal';
+import { OnboardingNameModal } from './components/OnboardingNameModal';
 
-type ViewMode = 'map' | 'theory' | 'exercise' | 'results' | 'skip-exam';
+type ViewMode = 'shell' | 'theory' | 'exercise' | 'results' | 'skip-exam';
 
 export default function App() {
   const {
@@ -21,15 +26,18 @@ export default function App() {
     completeLevel,
     unlockUnitByExam,
     setTeacherUnlockAll,
+    setStudentName,
     resetProgress,
     checkLevelUnlocked,
   } = useProgress();
 
-  const [view, setView] = useState<ViewMode>('map');
+  const [view, setView] = useState<ViewMode>('shell');
+  const [activeTab, setActiveTab] = useState<ShellTab>('home');
   const [activeLevelId, setActiveLevelId] = useState<number>(1);
   const [skipExamUnitId, setSkipExamUnitId] = useState<number | null>(null);
   const [lastResult, setLastResult] = useState<SessionResult | null>(null);
   const [formulaOpen, setFormulaOpen] = useState(false);
+  const [symbolsOpen, setSymbolsOpen] = useState(false);
   const [theoryDrawerOpen, setTheoryDrawerOpen] = useState(false);
   const [teacherOpen, setTeacherOpen] = useState(false);
 
@@ -53,8 +61,16 @@ export default function App() {
   };
 
   const handleGoHome = () => {
-    setView('map');
+    setView('shell');
+    setActiveTab('home');
     setTheoryDrawerOpen(false);
+    setSymbolsOpen(false);
+    scrollToTop();
+  };
+
+  const handleChangeTab = (tab: ShellTab) => {
+    setActiveTab(tab);
+    setView('shell');
     scrollToTop();
   };
 
@@ -85,6 +101,7 @@ export default function App() {
 
     setLastResult(result);
     setTheoryDrawerOpen(false);
+    setSymbolsOpen(false);
     setView('results');
     scrollToTop();
   };
@@ -105,19 +122,22 @@ export default function App() {
     scrollToTop();
   };
 
-  const handleResetStudentProgress = () => {
-    resetProgress();
-    setView('map');
+  const handleResetStudentProgress = (keepName: boolean) => {
+    resetProgress(keepName);
+    setView('shell');
+    setActiveTab('home');
     setActiveLevelId(1);
     setSkipExamUnitId(null);
     setLastResult(null);
     setTheoryDrawerOpen(false);
+    setSymbolsOpen(false);
   };
 
   const nextLevel = getLevelById(activeLevel.id + 1);
+  const showOnboardingModal = progress.studentName === null && !teacherOpen;
 
   return (
-    <div className="min-h-screen bg-white text-[#171E12] flex flex-col">
+    <div className="min-h-screen bg-stone-50 text-slate-900 flex flex-col">
       <TopBar
         progress={progress}
         onGoHome={handleGoHome}
@@ -125,14 +145,32 @@ export default function App() {
       />
 
       <div className="flex-1">
-        {view === 'map' && (
-          <LearningMap
-            progress={progress}
-            onSelectLevel={handleSelectLevel}
-            onStartUnitSkipExam={handleStartUnitSkipExam}
-            onDisableTeacherUnlock={() => setTeacherUnlockAll(false)}
-            onOpenFormula={() => setFormulaOpen(true)}
-          />
+        {view === 'shell' && (
+          <>
+            <div className="max-w-[1160px] mx-auto px-4 sm:px-6 pt-5 sm:pt-7 pb-10 lg:pb-16 grid grid-cols-1 lg:grid-cols-[200px_minmax(0,560px)_300px] justify-center gap-8 items-start">
+              <SideNav activeTab={activeTab} onChangeTab={handleChangeTab} />
+
+              <main className="w-full max-w-[560px] mx-auto">
+                {activeTab === 'home' && (
+                  <PathMap
+                    progress={progress}
+                    onSelectLevel={handleSelectLevel}
+                    onStartUnitSkipExam={handleStartUnitSkipExam}
+                    onDisableTeacherUnlock={() => setTeacherUnlockAll(false)}
+                  />
+                )}
+                {activeTab === 'formulas' && <FormulasView />}
+                {activeTab === 'achievements' && <AchievementsView progress={progress} />}
+                {activeTab === 'profile' && (
+                  <ProfileView progress={progress} onUpdateName={setStudentName} />
+                )}
+              </main>
+
+              <RightRail progress={progress} />
+            </div>
+
+            <BottomNav activeTab={activeTab} onChangeTab={handleChangeTab} />
+          </>
         )}
 
         {view === 'theory' && activeUnit && (
@@ -153,6 +191,7 @@ export default function App() {
             onExit={handleGoHome}
             onOpenFormula={() => setFormulaOpen(true)}
             onOpenTheory={() => setTheoryDrawerOpen(true)}
+            onOpenSymbols={() => setSymbolsOpen(true)}
             onAnswerOutcome={recordAnswer}
             onCompleteLevel={handleCompleteLevel}
           />
@@ -164,6 +203,7 @@ export default function App() {
             level={activeLevel}
             result={lastResult}
             currentStreak={progress.currentStreak}
+            isFirstCompletion={progress.completedLevels[activeLevel.id]?.attempts === 1}
             hasNextLevel={Boolean(nextLevel)}
             nextLevelTitle={nextLevel?.title}
             onGoToNextLevel={handleGoToNextLevel}
@@ -178,6 +218,7 @@ export default function App() {
             targetUnit={skipExamUnit}
             onExit={handleGoHome}
             onOpenFormula={() => setFormulaOpen(true)}
+            onOpenSymbols={() => setSymbolsOpen(true)}
             onPassExam={(unitId) => unlockUnitByExam(unitId)}
             onGoToUnlockedUnit={(firstLevelId) => {
               setActiveLevelId(firstLevelId);
@@ -188,17 +229,46 @@ export default function App() {
         )}
       </div>
 
-      {/* Quick Formula Sheet Drawer */}
+      {/* Subtle developer footer */}
+      {view === 'shell' && (
+        <footer className="mt-auto border-t border-stone-200/80 py-5 pb-24 lg:pb-6 px-4 text-center text-xs text-slate-400">
+          <div className="max-w-[1160px] mx-auto flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2">
+            <span className="font-display font-bold text-slate-500">DidactiCables</span>
+            <span aria-hidden="true" className="hidden sm:inline">
+              ·
+            </span>
+            <span>Circuitos Eléctricos en Corriente Directa</span>
+            <span aria-hidden="true" className="hidden sm:inline">
+              ·
+            </span>
+            <span>Desarrollado por Equipo DidactiCables</span>
+          </div>
+        </footer>
+      )}
+
+      {/* First-visit student name modal */}
+      <OnboardingNameModal
+        open={showOnboardingModal}
+        onConfirmName={setStudentName}
+      />
+
+      {/* Quick Formula Sheet Drawer (available during exercises and exams) */}
       <FormulaDrawer
         open={formulaOpen}
         onClose={() => setFormulaOpen(false)}
         activeUnitId={
           view === 'skip-exam' && skipExamUnit
             ? skipExamUnit.id
-            : view !== 'map'
+            : view !== 'shell'
               ? activeLevel.unitId
               : undefined
         }
+      />
+
+      {/* Quick Circuit Symbols Guide Drawer (during exercises and exams) */}
+      <SymbolsDrawer
+        open={symbolsOpen}
+        onClose={() => setSymbolsOpen(false)}
       />
 
       {/* Quick Level Theory Drawer (during exercises) */}
@@ -215,6 +285,7 @@ export default function App() {
       <TeacherModeModal
         open={teacherOpen}
         onClose={() => setTeacherOpen(false)}
+        studentName={progress.studentName}
         teacherUnlockAll={progress.teacherUnlockAll}
         onToggleTeacherUnlockAll={setTeacherUnlockAll}
         onResetStudentProgress={handleResetStudentProgress}

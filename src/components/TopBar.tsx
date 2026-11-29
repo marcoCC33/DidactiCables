@@ -1,5 +1,6 @@
-import React from 'react';
-import { Flame, GraduationCap, Zap } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Flame, GraduationCap, Star, Zap } from 'lucide-react';
+import { ALL_LEVELS } from '../data/curriculum';
 import { UserProgress } from '../types/circuit';
 
 interface TopBarProps {
@@ -8,91 +9,122 @@ interface TopBarProps {
   onOpenTeacherMode: () => void;
 }
 
+/** Animación suave de conteo para el chip de XP */
+function useAnimatedNumber(target: number, durationMs = 450): number {
+  const [display, setDisplay] = useState(target);
+  const prevRef = useRef(target);
+
+  useEffect(() => {
+    const start = prevRef.current;
+    if (start === target) return;
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      prevRef.current = target;
+      setDisplay(target);
+      return;
+    }
+
+    let rafId = 0;
+    const t0 = performance.now();
+
+    const tick = (now: number) => {
+      const elapsed = now - t0;
+      const ratio = Math.min(1, elapsed / durationMs);
+      const eased = 1 - Math.pow(1 - ratio, 3);
+      const nextVal = Math.round(start + (target - start) * eased);
+      setDisplay(nextVal);
+      if (ratio < 1) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        prevRef.current = target;
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [target, durationMs]);
+
+  return display;
+}
+
 export const TopBar: React.FC<TopBarProps> = ({
   progress,
   onGoHome,
   onOpenTeacherMode,
 }) => {
-  const completedCount = Object.values(progress.completedLevels).filter(
-    (entry) => entry.completed
+  const completedCount = ALL_LEVELS.filter(
+    (lvl) => progress.completedLevels[lvl.id]?.completed
   ).length;
+  const animatedXp = useAnimatedNumber(progress.xp);
 
   return (
-    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b-2 border-[#E5E7EB]">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 sm:gap-8">
-        {/* Zone 1: Brand wordmark */}
+    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-stone-200/90 h-[52px] sm:h-[56px]">
+      <div className="max-w-[1160px] mx-auto px-3 sm:px-6 h-full flex items-center justify-between gap-2 sm:gap-6">
+        {/* Left: Logo + DidactiCables */}
         <button
           type="button"
           onClick={onGoHome}
-          className="flex items-center gap-2.5 text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#58CC02] rounded-2xl py-1 whitespace-nowrap shrink-0 cursor-pointer"
+          className="flex items-center gap-2 text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-xl py-1 whitespace-nowrap shrink-0 cursor-pointer"
         >
-          <span className="w-9 h-9 rounded-2xl bg-[#58CC02] border-2 border-[#46A302] border-b-[3px] text-white flex items-center justify-center group-hover:bg-[#61DA06] transition-colors">
-            <Zap className="w-5 h-5 fill-current" strokeWidth={2.2} />
+          <span className="w-8 h-8 rounded-xl bg-emerald-500 border-b-2 border-emerald-700 text-white flex items-center justify-center group-hover:bg-emerald-600 transition-colors">
+            <Zap className="w-4 h-4 fill-current" strokeWidth={2.4} />
           </span>
-          <span className="font-display text-lg sm:text-xl font-black tracking-tight text-[#171E12]">
-            DidactiCables <span className="font-mono text-sm font-bold text-[#2B6C00]">(DC)</span>
+          <span className="font-display text-base sm:text-lg font-black tracking-tight text-slate-900">
+            DidactiCables
           </span>
         </button>
 
-        {/* Zone 2: Clean progress metrics (tabular numerals) */}
-        <div className="flex items-center gap-4 sm:gap-6 text-sm font-bold text-[#3F4A36]">
+        {/* Center/Right: 3 cohesive stat chips matching TopBar typography */}
+        <div className="flex items-center gap-1 sm:gap-2">
           <div
-            className="flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded-full bg-stone-100/90 border border-stone-200/80 whitespace-nowrap shrink-0"
             title="Puntos XP acumulados"
           >
-            <Zap className="w-4 h-4 text-[#FF9600] fill-[#FF9600]" />
-            <span className="font-mono tabular-nums font-bold text-[#8A4F00]">
-              {progress.xp}
-            </span>
-            <span className="text-xs font-display font-extrabold text-[#6F7B64] hidden sm:inline">
-              XP
+            <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
+            <span className="font-display text-xs sm:text-sm font-extrabold text-slate-700 tabular-nums">
+              {animatedXp}
             </span>
           </div>
 
-          <span aria-hidden="true" className="text-[#DAE7CC] hidden sm:inline">
-            ·
-          </span>
-
           <div
-            className="flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded-full bg-stone-100/90 border border-stone-200/80 whitespace-nowrap shrink-0"
             title="Racha de aciertos consecutivos"
           >
             <Flame
-              className={`w-4 h-4 ${
+              className={`w-3.5 h-3.5 ${
                 progress.currentStreak > 0
-                  ? 'text-[#FF9600] fill-[#FF9600]'
-                  : 'text-[#6F7B64]'
+                  ? 'text-orange-500 fill-orange-500'
+                  : 'text-slate-400'
               }`}
             />
-            <span className="font-mono tabular-nums font-bold text-[#171E12]">
+            <span className="font-display text-xs sm:text-sm font-extrabold text-slate-700 tabular-nums">
               {progress.currentStreak}
             </span>
-            <span className="text-xs font-display font-bold text-[#6F7B64] hidden md:inline">
-              racha
+          </div>
+
+          <div
+            className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded-full bg-stone-100/90 border border-stone-200/80 whitespace-nowrap shrink-0"
+            title="Niveles completados"
+          >
+            <Star className="w-3.5 h-3.5 text-emerald-600 fill-emerald-500" />
+            <span className="font-display text-xs sm:text-sm font-extrabold text-slate-700 tabular-nums">
+              {completedCount}/{ALL_LEVELS.length}
             </span>
           </div>
 
-          <span aria-hidden="true" className="text-[#DAE7CC] hidden md:inline">
-            ·
-          </span>
-
-          <div className="hidden md:flex items-center gap-1.5 whitespace-nowrap shrink-0">
-            <span className="font-mono tabular-nums font-bold text-[#2B6C00]">
-              {completedCount}/6
-            </span>
-            <span className="text-xs font-display font-bold text-[#6F7B64]">niveles</span>
-          </div>
-        </div>
-
-        {/* Zone 3: Discreet Modo Docente action */}
-        <div className="flex items-center shrink-0">
+          {/* Right edge: Ghost Modo Docente button (icon+text on desktop, icon-only on mobile) */}
           <button
             type="button"
             onClick={onOpenTeacherMode}
-            className="duo-btn-surface inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm text-[#3F4A36] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1CB0F6] cursor-pointer"
+            aria-label="Modo Docente"
+            title="Modo Docente"
+            className="ml-0.5 sm:ml-1 inline-flex items-center justify-center gap-1.5 min-w-[38px] sm:min-w-[40px] h-9 px-2 sm:px-3 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-stone-100 font-display text-xs sm:text-sm font-extrabold transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 cursor-pointer"
           >
-            <GraduationCap className="w-4 h-4 text-[#6F7B64]" />
-            <span>Modo Docente</span>
+            <GraduationCap className="w-4 h-4 text-slate-500" />
+            <span className="hidden md:inline">Modo Docente</span>
           </button>
         </div>
       </div>

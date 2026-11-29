@@ -114,6 +114,10 @@ export type CircuitDiagramSpec =
 
 export interface FormulaItem {
   expression: string;
+  /** Lista de fórmulas equivalentes en LaTeX para renderizado con KaTeX (sin separador "|"). */
+  texList?: string[];
+  /** Pasos resumidos para métodos sin ecuación única estándar (ej. Análisis de Nodos y Mallas). */
+  steps?: string[];
   label: string;
   note: string;
 }
@@ -123,6 +127,8 @@ export interface WorkedExample {
   diagram: CircuitDiagramSpec;
   steps: string[];
   result: string;
+  /** Expresión LaTeX opcional del resultado final para renderizado con KaTeX. */
+  resultTex?: string;
 }
 
 export interface LevelTheory {
@@ -196,6 +202,8 @@ export interface LevelCompletion {
 
 export interface UserProgress {
   version: number;
+  /** Nombre elegido por el estudiante al iniciar por primera vez (null si aún no lo configura). */
+  studentName: string | null;
   xp: number;
   currentStreak: number;
   bestStreak: number;

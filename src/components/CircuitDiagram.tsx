@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useState } from 'react';
 import { ImageOff, X, ZoomIn } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { CircuitDiagramSpec } from '../types/circuit';
 import {
   ArrowHead,
@@ -21,11 +22,52 @@ interface CircuitDiagramProps {
 const { wire: WIRE, blue: BLUE, emerald: EMERALD, amber: AMBER, subtle: SUBTLE, ink: INK } =
   CIRCUIT_COLORS;
 
+interface StackedSourceLabelProps {
+  x: number;
+  y: number;
+  anchor: 'start' | 'end' | 'middle';
+  text: string;
+  defaultName?: string;
+  color?: string;
+}
+
+const StackedSourceLabel: React.FC<StackedSourceLabelProps> = ({
+  x,
+  y,
+  anchor,
+  text,
+  defaultName,
+  color = INK,
+}) => {
+  const eqIndex = text.indexOf('=');
+  if (eqIndex !== -1) {
+    const name = text.slice(0, eqIndex).trim();
+    const value = text.slice(eqIndex + 1).trim();
+    return (
+      <g>
+        <Label x={x} y={y - 7} anchor={anchor} text={name} color={SUBTLE} size={11.5} />
+        <Label x={x} y={y + 9} anchor={anchor} text={value} color={color} size={13} />
+      </g>
+    );
+  }
+  if (defaultName) {
+    return (
+      <g>
+        <Label x={x} y={y - 7} anchor={anchor} text={defaultName} color={SUBTLE} size={11.5} />
+        <Label x={x} y={y + 9} anchor={anchor} text={text} color={color} size={13} />
+      </g>
+    );
+  }
+  return <Label x={x} y={y} anchor={anchor} text={text} color={color} />;
+};
+
 export const CircuitDiagram: React.FC<CircuitDiagramProps> = ({ spec, className = '' }) => {
   const patternId = useId();
   const zoomPatternId = useId();
   const [imageError, setImageError] = useState(false);
   const [zoomOpen, setZoomOpen] = useState(false);
+
+  useBodyScrollLock(zoomOpen);
 
   const customSrc = spec.type === 'custom-image' ? spec.src : null;
 
@@ -230,7 +272,7 @@ export const CircuitDiagram: React.FC<CircuitDiagramProps> = ({ spec, className 
             <ResistorH cx={276} cy={56} />
             <ResistorV cx={356} cy={124} />
 
-            <Label x={50} y={125} anchor="end" text={spec.voltageLabel} />
+            <StackedSourceLabel x={50} y={125} anchor="end" text={spec.voltageLabel} />
             <Label x={166} y={36} text={`R1 = ${spec.r1}`} color={BLUE} size={12.5} />
             <Label x={276} y={36} text={`R2 = ${spec.r2}`} color={BLUE} size={12.5} />
             <Label x={374} y={128} anchor="start" text={`R3 = ${spec.r3}`} color={BLUE} size={12.5} />
@@ -262,7 +304,7 @@ export const CircuitDiagram: React.FC<CircuitDiagramProps> = ({ spec, className 
             <ResistorV cx={220} cy={122} stroke={BLUE} />
             <ResistorV cx={340} cy={122} stroke={BLUE} />
 
-            <Label x={58} y={125} anchor="end" text={spec.voltageLabel} />
+            <StackedSourceLabel x={58} y={125} anchor="end" text={spec.voltageLabel} />
             <Label x={242} y={120} anchor="start" text="R1" color={SUBTLE} size={12} />
             <Label x={242} y={136} anchor="start" text={spec.r1} color={BLUE} size={13} />
             <Label x={362} y={120} anchor="start" text="R2" color={SUBTLE} size={12} />
@@ -296,7 +338,7 @@ export const CircuitDiagram: React.FC<CircuitDiagramProps> = ({ spec, className 
             <ResistorV cx={246} cy={124} stroke={BLUE} />
             <ResistorV cx={352} cy={124} stroke={BLUE} />
 
-            <Label x={48} y={125} anchor="end" text={spec.voltageLabel} />
+            <StackedSourceLabel x={48} y={125} anchor="end" text={spec.voltageLabel} />
             <Label x={150} y={34} text={`R1=${spec.r1}`} size={12.5} />
             <Label x={264} y={120} anchor="start" text="R2" color={SUBTLE} size={11.5} />
             <Label x={264} y={136} anchor="start" text={spec.r2} color={BLUE} size={12.5} />
@@ -353,7 +395,13 @@ export const CircuitDiagram: React.FC<CircuitDiagramProps> = ({ spec, className 
               </g>
             )}
 
-            <Label x={76} y={125} anchor="end" text={`Vs = ${spec.vs}`} />
+            <StackedSourceLabel
+              x={76}
+              y={125}
+              anchor="end"
+              text={spec.vs}
+              defaultName="VT"
+            />
             <Label
               x={236}
               y={90}
@@ -471,10 +519,12 @@ export const CircuitDiagram: React.FC<CircuitDiagramProps> = ({ spec, className 
             <Label x={178} y={38} text="+" color={SUBTLE} size={12} />
             <Label x={254} y={38} text="−" color={SUBTLE} size={12} />
             <Label x={216} y={34} text={`V1 = ${spec.v1}`} size={12.5} />
+            <Label x={216} y={73} text="R1" color={SUBTLE} size={11} />
 
             <Label x={368} y={96} anchor="start" text="+" color={SUBTLE} size={12} />
             <Label x={368} y={154} anchor="start" text="−" color={SUBTLE} size={12} />
             <Label x={370} y={126} anchor="start" text={`V2=${spec.v2}`} size={12.5} />
+            <Label x={326} y={126} anchor="end" text="R2" color={SUBTLE} size={11} />
 
             <Label x={254} y={214} text="+" color={spec.highlightV3 ? BLUE : SUBTLE} size={12} />
             <Label x={178} y={214} text="−" color={spec.highlightV3 ? BLUE : SUBTLE} size={12} />
@@ -485,8 +535,9 @@ export const CircuitDiagram: React.FC<CircuitDiagramProps> = ({ spec, className 
               color={spec.highlightV3 ? BLUE : INK}
               size={13}
             />
+            <Label x={216} y={175} text="R3" color={SUBTLE} size={11} />
 
-            <Label x={58} y={125} anchor="end" text={`Vs=${spec.vs}`} />
+            <StackedSourceLabel x={58} y={125} anchor="end" text={spec.vs} defaultName="VT" />
 
             <path
               d="M 192 114 A 24 24 0 1 1 214 144"
@@ -536,7 +587,14 @@ export const CircuitDiagram: React.FC<CircuitDiagramProps> = ({ spec, className 
 
         {spec.type === 'nodal-single' && (
           <g>
-            <line x1={74} y1={186} x2={364} y2={186} stroke={WIRE} strokeWidth={2.4} />
+            <line
+              x1={spec.vs ? 74 : 120}
+              y1={186}
+              x2={spec.isLabel ? 346 : 220}
+              y2={186}
+              stroke={WIRE}
+              strokeWidth={2.4}
+            />
             <GroundSymbol cx={220} cy={186} stroke={spec.showGndHighlight ? EMERALD : WIRE} />
             <Label
               x={244}
@@ -555,7 +613,7 @@ export const CircuitDiagram: React.FC<CircuitDiagramProps> = ({ spec, className 
                 <line x1={176} y1={62} x2={220} y2={62} stroke={WIRE} strokeWidth={2.4} />
                 <VoltageSourceV cx={74} cy={121} />
                 <ResistorH cx={148} cy={62} />
-                <Label x={46} y={125} anchor="end" text={spec.vs} />
+                <StackedSourceLabel x={46} y={125} anchor="end" text={spec.vs} defaultName="V1" />
                 <Label x={148} y={42} text={`R1=${spec.r1}`} size={12.5} />
               </g>
             ) : (
@@ -608,7 +666,7 @@ export const CircuitDiagram: React.FC<CircuitDiagramProps> = ({ spec, className 
             <ResistorV cx={220} cy={122} stroke={AMBER} />
             <ResistorH cx={294} cy={52} />
 
-            <Label x={46} y={125} anchor="end" text={spec.v1} />
+            <StackedSourceLabel x={46} y={125} anchor="end" text={spec.v1} defaultName="V1" />
             <Label x={150} y={32} text={`R1=${spec.r1}`} size={12.5} />
             <Label x={240} y={118} anchor="start" text="R3" color={AMBER} size={11.5} />
             <Label x={240} y={134} anchor="start" text={spec.r3} color={AMBER} size={12.5} />
@@ -646,9 +704,16 @@ export const CircuitDiagram: React.FC<CircuitDiagramProps> = ({ spec, className 
               stroke={WIRE}
               strokeWidth={2.4}
             />
-            <VoltageSourceV cx={74} cy={121} />
+            <VoltageSourceV cx={74} cy={121} stroke={BLUE} fill="#EFF6FF" />
             <ResistorH cx={146} cy={62} />
-            <Label x={46} y={125} anchor="end" text={spec.v1} />
+            <StackedSourceLabel
+              x={46}
+              y={125}
+              anchor="end"
+              text={spec.v1}
+              defaultName="V1"
+              color={BLUE}
+            />
             <Label x={146} y={42} text={`R1=${spec.r1}`} size={12.5} />
 
             <line x1={220} y1={62} x2={220} y2={94} stroke={WIRE} strokeWidth={2.4} />
@@ -662,9 +727,16 @@ export const CircuitDiagram: React.FC<CircuitDiagramProps> = ({ spec, className 
               stroke={WIRE}
               strokeWidth={2.4}
             />
-            <VoltageSourceV cx={366} cy={121} />
+            <VoltageSourceV cx={366} cy={121} stroke={AMBER} fill="#FFFBEB" />
             <ResistorH cx={294} cy={62} />
-            <Label x={394} y={125} anchor="start" text={spec.v2} />
+            <StackedSourceLabel
+              x={394}
+              y={125}
+              anchor="start"
+              text={spec.v2}
+              defaultName="V2"
+              color={AMBER}
+            />
             <Label x={294} y={42} text={`R2=${spec.r2}`} size={12.5} />
 
             <circle cx={220} cy={62} r={6} fill={BLUE} stroke="#FFFFFF" strokeWidth={2.5} />

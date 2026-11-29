@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   ArrowRight,
-  Award,
   CheckCircle2,
   Flame,
   Map,
@@ -12,12 +11,14 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Level, SessionResult, Unit } from '../types/circuit';
+import { Mascota, MascotaPose } from './Mascota';
 
 interface ResultsScreenProps {
   unit: Unit;
   level: Level;
   result: SessionResult;
   currentStreak: number;
+  isFirstCompletion?: boolean;
   hasNextLevel: boolean;
   nextLevelTitle?: string;
   onGoToNextLevel: () => void;
@@ -25,11 +26,23 @@ interface ResultsScreenProps {
   onBackToMap: () => void;
 }
 
+const CONFETTI_PIECES = [
+  { x: -140, y: -90, color: '#10B981', rotate: -35, delay: 0 },
+  { x: -95, y: -120, color: '#F59E0B', rotate: 40, delay: 0.04 },
+  { x: -45, y: -105, color: '#0EA5E9', rotate: -20, delay: 0.08 },
+  { x: 10, y: -130, color: '#8B5CF6', rotate: 55, delay: 0.02 },
+  { x: 65, y: -110, color: '#10B981', rotate: -50, delay: 0.06 },
+  { x: 115, y: -95, color: '#F59E0B', rotate: 30, delay: 0.05 },
+  { x: 150, y: -70, color: '#0EA5E9', rotate: -25, delay: 0.09 },
+  { x: -120, y: -45, color: '#8B5CF6', rotate: 25, delay: 0.07 },
+];
+
 export const ResultsScreen: React.FC<ResultsScreenProps> = ({
   unit,
   level,
   result,
   currentStreak,
+  isFirstCompletion = false,
   hasNextLevel,
   nextLevelTitle,
   onGoToNextLevel,
@@ -39,6 +52,13 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
   const isPerfect = result.correctCount === result.totalQuestions;
   const isStrong = result.scorePercent >= 75;
 
+  const mascotPose: MascotaPose =
+    isFirstCompletion || isPerfect
+      ? 'celebracion'
+      : result.correctCount === 3
+        ? 'acierto'
+        : 'animo';
+
   return (
     <motion.main
       initial={{ opacity: 0, scale: 0.98 }}
@@ -46,26 +66,39 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
       transition={{ duration: 0.25 }}
       className="max-w-2xl mx-auto px-4 sm:px-6 py-8 sm:py-12"
     >
-      <section className="duo-card p-6 sm:p-10 text-center space-y-7">
-        {/* Completion Emblem */}
-        <div className="flex flex-col items-center space-y-3">
-          <div
-            className={`w-20 h-20 rounded-3xl border-2 border-b-4 flex items-center justify-center ${
-              isPerfect
-                ? 'bg-[#D7FFB8] border-[#58CC02] text-[#2B6C00]'
-                : isStrong
-                  ? 'bg-[#D2ECFF] border-[#1CB0F6] text-[#006599]'
-                  : 'bg-[#FFF5D6] border-[#FF9600] text-[#8A4F00]'
-            }`}
-          >
-            <Award className="w-10 h-10" strokeWidth={2.2} />
-          </div>
+      <section className="relative overflow-hidden duo-card p-6 sm:p-10 text-center space-y-7">
+        {/* Brief celebration confetti burst */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-14 left-1/2 -translate-x-1/2"
+        >
+          {CONFETTI_PIECES.map((piece, idx) => (
+            <motion.span
+              key={idx}
+              initial={{ x: 0, y: 0, opacity: 1, scale: 0.6, rotate: 0 }}
+              animate={{
+                x: piece.x,
+                y: piece.y + 70,
+                opacity: 0,
+                scale: 1,
+                rotate: piece.rotate,
+              }}
+              transition={{ duration: 1.15, delay: piece.delay, ease: 'easeOut' }}
+              className="absolute w-2.5 h-2.5 rounded-sm"
+              style={{ backgroundColor: piece.color }}
+            />
+          ))}
+        </div>
 
-          <p className="font-display text-xs font-extrabold text-[#2B6C00]">
+        {/* Completion Mascot */}
+        <div className="flex flex-col items-center space-y-3">
+          <Mascota pose={mascotPose} size="lg" className="w-32 sm:w-40" />
+
+          <p className="font-display text-xs font-extrabold text-emerald-700">
             Nivel {level.id} completado · Unidad {unit.id}: {unit.title}
           </p>
 
-          <h1 className="font-display text-2xl sm:text-[32px] font-black text-[#171E12]">
+          <h1 className="font-display text-2xl sm:text-[32px] font-black text-slate-900">
             {isPerfect
               ? '¡Dominio total del nivel!'
               : isStrong
@@ -73,77 +106,82 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
                 : 'Nivel completado · Sigue practicando'}
           </h1>
 
-          <p className="text-sm sm:text-base text-[#3F4A36] max-w-md">
+          <p className="text-sm sm:text-base text-slate-600 max-w-md">
             {level.title} quedó guardado en tu progreso local.
           </p>
         </div>
 
         {/* Score & Metrics Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-left">
-          <div className="rounded-2xl bg-[#F7F9F5] border-2 border-[#E5E7EB] p-4">
-            <span className="font-display text-xs font-bold text-[#6F7B64] block">
+          <div className="rounded-2xl bg-stone-50 border border-stone-200 p-4">
+            <span className="font-display text-xs font-bold text-slate-500 block">
               Puntuación
             </span>
-            <span className="mt-1 font-mono text-2xl font-bold text-[#171E12] tabular-nums block">
+            <span className="mt-1 font-mono text-2xl font-bold text-slate-900 tabular-nums block">
               {result.scorePercent}%
             </span>
           </div>
 
-          <div className="rounded-2xl bg-[#D7FFB8]/70 border-2 border-[#58CC02]/50 p-4">
-            <span className="font-display text-xs font-bold text-[#1E5000] flex items-center gap-1">
+          <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4">
+            <span className="font-display text-xs font-bold text-emerald-800 flex items-center gap-1">
               <CheckCircle2 className="w-3.5 h-3.5" />
               Aciertos
             </span>
-            <span className="mt-1 font-mono text-2xl font-bold text-[#1E5000] tabular-nums block">
+            <span className="mt-1 font-mono text-2xl font-bold text-emerald-900 tabular-nums block">
               {result.correctCount}/{result.totalQuestions}
             </span>
           </div>
 
-          <div className="rounded-2xl bg-[#FFDFE0]/70 border-2 border-[#FF4B4B]/40 p-4">
-            <span className="font-display text-xs font-bold text-[#93000A] flex items-center gap-1">
+          <div className="rounded-2xl bg-red-50 border border-red-200 p-4">
+            <span className="font-display text-xs font-bold text-red-800 flex items-center gap-1">
               <XCircle className="w-3.5 h-3.5" />
               Errores
             </span>
-            <span className="mt-1 font-mono text-2xl font-bold text-[#93000A] tabular-nums block">
+            <span className="mt-1 font-mono text-2xl font-bold text-red-900 tabular-nums block">
               {result.errorCount}
             </span>
           </div>
 
-          <div className="rounded-2xl bg-[#FFF5D6]/85 border-2 border-[#FF9600]/45 p-4">
-            <span className="font-display text-xs font-bold text-[#8A4F00] flex items-center gap-1">
-              <Zap className="w-3.5 h-3.5 fill-[#FF9600] text-[#FF9600]" />
+          <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4">
+            <span className="font-display text-xs font-bold text-amber-800 flex items-center gap-1">
+              <Zap className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
               XP ganados
             </span>
-            <span className="mt-1 font-mono text-2xl font-bold text-[#663800] tabular-nums block">
+            <span className="mt-1 font-mono text-2xl font-bold text-amber-900 tabular-nums block">
               +{result.xpEarned}
             </span>
           </div>
         </div>
 
         {/* Extra highlights row */}
-        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs sm:text-sm text-[#3F4A36] pt-1">
+        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs sm:text-sm text-slate-600 pt-1">
           <span className="inline-flex items-center gap-1.5 font-semibold">
-            <Flame className="w-4 h-4 text-[#FF9600] fill-[#FF9600]" />
-            Racha actual: <strong className="font-mono text-[#171E12]">{currentStreak}</strong>
+            <Flame className="w-4 h-4 text-orange-500 fill-orange-500" />
+            Racha actual: <strong className="font-mono text-slate-900">{currentStreak}</strong>
           </span>
-          <span aria-hidden="true" className="text-[#DAE7CC]">
+          <span aria-hidden="true" className="text-stone-300">
             ·
           </span>
           <span className="font-semibold">
             A la primera:{' '}
-            <strong className="font-mono text-[#171E12]">{result.firstTryCount}/4</strong>
+            <strong className="font-mono text-slate-900">{result.firstTryCount}/4</strong>
           </span>
         </div>
 
-        {/* Newly Unlocked Level Notification */}
+        {/* Newly Unlocked Level Notification with subtle bounce */}
         {result.newlyUnlockedLevelId && nextLevelTitle && (
-          <div className="rounded-2xl bg-[#D2ECFF]/60 border-2 border-[#1CB0F6] px-5 py-4 flex items-center justify-center gap-3 text-left">
-            <Sparkles className="w-5 h-5 text-[#006599] shrink-0" />
-            <div className="text-sm text-[#004B73]">
+          <motion.div
+            initial={{ y: 12, opacity: 0, scale: 0.96 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 20, delay: 0.15 }}
+            className="rounded-2xl bg-sky-50 border-2 border-sky-300 px-5 py-4 flex items-center justify-center gap-3 text-left"
+          >
+            <Sparkles className="w-5 h-5 text-sky-600 shrink-0" />
+            <div className="text-sm text-sky-950">
               <strong>¡Nivel {result.newlyUnlockedLevelId} desbloqueado!</strong> Ya puedes
               continuar con <em>{nextLevelTitle}</em>.
             </div>
-          </div>
+          </motion.div>
         )}
 
         {/* Tactile Action Buttons */}
@@ -162,7 +200,7 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
           <button
             type="button"
             onClick={onRetryLevel}
-            className="duo-btn-surface w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base text-[#171E12] cursor-pointer"
+            className="duo-btn-surface w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base text-slate-800 cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" />
             <span>Repasar nivel</span>
@@ -171,7 +209,7 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
           <button
             type="button"
             onClick={onBackToMap}
-            className="duo-btn-surface w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base text-[#3F4A36] cursor-pointer"
+            className="duo-btn-surface w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base text-slate-600 cursor-pointer"
           >
             <Map className="w-4 h-4" />
             <span>Volver al Mapa</span>

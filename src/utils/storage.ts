@@ -5,7 +5,8 @@ const STORAGE_KEY = 'didacticables_dc_progress_v1';
 const LEGACY_STORAGE_KEY = 'voltpath_dc_circuits_progress_v1';
 
 export const DEFAULT_PROGRESS: UserProgress = {
-  version: 2,
+  version: 3,
+  studentName: null,
   xp: 0,
   currentStreak: 0,
   bestStreak: 0,
@@ -13,6 +14,21 @@ export const DEFAULT_PROGRESS: UserProgress = {
   unlockedByExamUnits: [],
   teacherUnlockAll: false,
 };
+
+/**
+ * Permite únicamente letras (con acentos/ñ), números, espacios y guion medio.
+ * Elimina cualquier etiqueta HTML, símbolo de código o carácter potencialmente malicioso.
+ */
+export function sanitizeStudentName(raw: string): string {
+  return raw
+    .replace(/[^\p{L}\p{N}\s-]/gu, '')
+    .replace(/\s{2,}/g, ' ')
+    .slice(0, 32);
+}
+
+export function hasDisallowedNameChars(raw: string): boolean {
+  return /[^\p{L}\p{N}\s-]/u.test(raw);
+}
 
 export function loadUserProgress(): UserProgress {
   try {
@@ -40,8 +56,15 @@ export function loadUserProgress(): UserProgress {
         )
       : [];
 
+    const sanitized =
+      typeof parsed.studentName === 'string'
+        ? sanitizeStudentName(parsed.studentName).trim()
+        : '';
+    const studentName = sanitized.length > 0 ? sanitized : null;
+
     return {
-      version: 2,
+      version: 3,
+      studentName,
       xp: typeof parsed.xp === 'number' && Number.isFinite(parsed.xp) ? parsed.xp : 0,
       currentStreak:
         typeof parsed.currentStreak === 'number' && Number.isFinite(parsed.currentStreak)
@@ -75,9 +98,10 @@ export function saveUserProgress(progress: UserProgress): void {
   }
 }
 
-export function resetUserProgress(): UserProgress {
+export function resetUserProgress(preservedName: string | null = null): UserProgress {
   const clean: UserProgress = {
-    version: 2,
+    version: 3,
+    studentName: preservedName,
     xp: 0,
     currentStreak: 0,
     bestStreak: 0,
@@ -95,12 +119,7 @@ export function resetUserProgress(): UserProgress {
 }
 
 /**
- * Determina si un nivel está desbloqueado para el usuario actual:
- * - Siempre abierto si el docente activó `teacherUnlockAll`.
- * - Nivel 1 siempre abierto.
- * - Abierto si el nivel inmediato anterior fue completado.
- * - Abierto si el estudiante aprobó un examen de salto de unidad que cubre este nivel
- *   (desbloquea todas las unidades previas y el primer nivel de la unidad destino).
+ * Determina si un nivel está desbloqueado para el usuario actual.
  */
 export function isLevelUnlocked(
   levelId: number,
@@ -126,10 +145,6 @@ export function isLevelUnlocked(
   return false;
 }
 
-/**
- * Indica si una unidad está bloqueada y ofrece la opción de examen de ubicación
- * para saltarse las unidades anteriores.
- */
 export function canTakeUnitSkipExam(
   unitId: number,
   progress: UserProgress,
@@ -142,6 +157,8 @@ export function canTakeUnitSkipExam(
   return !isLevelUnlocked(firstLevel.id, progress, units);
 }
 
+export const ELECTRICAL_UNITS: ElectricalUnit[] = ['Ω', 'V', 'A', 'W'];
+
 const UNIT_ALIASES: Record<ElectricalUnit, string[]> = {
   'Ω': ['ω', 'Ω', 'ohm', 'ohms', 'ohmio', 'ohmios'],
   V: ['v', 'volt', 'volts', 'voltio', 'voltios'],
@@ -149,32 +166,40 @@ const UNIT_ALIASES: Record<ElectricalUnit, string[]> = {
   W: ['w', 'watt', 'watts', 'vatio', 'vatios'],
 };
 
-const ALL_UNIT_TOKENS = Object.values(UNIT_ALIASES)
-  .flat()
-  .sort((a, b) => b.length - a.length);
+function resolveUnitFromToken(token: string): ElectricalUnit | null {
+  const lower = token.toLowerCase();
+  for (const unit of ELECTRICAL_UNITS) {
+    if (UNIT_ALIASES[unit].includes(lower) || UNIT_ALIASES[unit].includes(token)) {
+      return unit;
+    }
+  }
+  return null;
+}
 
 /**
- * Validates a numeric string input against an exact value with a ±3% rounding tolerance.
- * Accepts both '.' and ',' as decimal separators and tolerates trailing electrical units
- * (e.g., "3 A", "3A", "50 ohm", "12V").
+ * Valida una respuesta numérica + unidad sin revelar la unidad de antemano:
+ * - Acepta punto o coma decimal con máximo 2 decimales.
+ * - Acepta la unidad elegida en el selector O escrita junto al número (ej. "3 A", "50 ohm").
+ * - Aplica tolerancia de ±3% al valor numérico y comprueba coincidencia de unidad.
  */
 export function validateNumericAnswer(
   rawInput: string,
   exactValue: number,
   toleranceRatio = 0.03,
-  expectedUnit?: ElectricalUnit
+  expectedUnit?: ElectricalUnit,
+  selectedUnit?: ElectricalUnit | null
 ): {
   validFormat: boolean;
   isCorrect: boolean;
+  wrongUnitOnly?: boolean;
   parsedValue: number | null;
   errorMessage?: string;
 } {
-  let normalized = rawInput.trim().replace(',', '.');
+  const normalized = rawInput.trim().replace(',', '.');
   if (!normalized) {
     return { validFormat: false, isCorrect: false, parsedValue: null };
   }
 
-  // Extract optional trailing unit suffix after a numeric prefix
   const match = normalized.match(/^([-+]?\d+(?:\.\d+)?|[-+]?\.\d+)\s*([a-zA-ZΩω]+)?$/);
   if (!match) {
     return {
@@ -186,29 +211,41 @@ export function validateNumericAnswer(
   }
 
   const numericPart = match[1];
-  const trailingToken = match[2]?.toLowerCase();
+  const trailingToken = match[2];
+
+  // Enforce maximum 2 decimal places
+  const decimalPart = numericPart.split('.')[1];
+  if (decimalPart && decimalPart.length > 2) {
+    return {
+      validFormat: false,
+      isCorrect: false,
+      parsedValue: null,
+      errorMessage: 'Solo se aceptan hasta 2 decimales (ejemplo: 3.33 o 3,33).',
+    };
+  }
+
+  let resolvedUnit: ElectricalUnit | null = selectedUnit ?? null;
 
   if (trailingToken) {
-    const isKnownUnit = ALL_UNIT_TOKENS.includes(trailingToken);
-    if (!isKnownUnit) {
+    const parsedUnit = resolveUnitFromToken(trailingToken);
+    if (!parsedUnit) {
       return {
         validFormat: false,
         isCorrect: false,
         parsedValue: null,
-        errorMessage: expectedUnit
-          ? `Ingresa solo el número (la unidad ya está fija en ${expectedUnit}).`
-          : 'Ingresa un valor numérico válido (ejemplo: 4.5 o 4,5).',
+        errorMessage: 'Unidad no reconocida. Usa Ω, V, A o W.',
       };
     }
+    resolvedUnit = parsedUnit;
+  }
 
-    if (expectedUnit && !UNIT_ALIASES[expectedUnit].includes(trailingToken)) {
-      return {
-        validFormat: false,
-        isCorrect: false,
-        parsedValue: null,
-        errorMessage: `La respuesta esperada está en ${expectedUnit}; ingresa solo el número o usa ${expectedUnit}.`,
-      };
-    }
+  if (expectedUnit && !resolvedUnit) {
+    return {
+      validFormat: false,
+      isCorrect: false,
+      parsedValue: null,
+      errorMessage: 'Selecciona o escribe la unidad de tu respuesta (Ω, V, A o W).',
+    };
   }
 
   const parsed = Number(numericPart);
@@ -221,19 +258,17 @@ export function validateNumericAnswer(
     };
   }
 
-  if (exactValue === 0) {
-    return {
-      validFormat: true,
-      isCorrect: Math.abs(parsed) <= 0.01,
-      parsedValue: parsed,
-    };
-  }
+  const valueMatches =
+    exactValue === 0
+      ? Math.abs(parsed) <= 0.01
+      : Math.abs(parsed - exactValue) <= Math.abs(exactValue) * toleranceRatio + 1e-9;
 
-  const maxAllowedDelta = Math.abs(exactValue) * toleranceRatio;
-  const delta = Math.abs(parsed - exactValue);
+  const unitMatches = !expectedUnit || resolvedUnit === expectedUnit;
+
   return {
     validFormat: true,
-    isCorrect: delta <= maxAllowedDelta + 1e-9,
+    isCorrect: valueMatches && unitMatches,
+    wrongUnitOnly: valueMatches && !unitMatches,
     parsedValue: parsed,
   };
 }

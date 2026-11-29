@@ -5,6 +5,7 @@ import {
   BookOpen,
   BookText,
   CheckCircle2,
+  CircuitBoard,
   Flame,
   Lightbulb,
   RotateCcw,
@@ -12,9 +13,11 @@ import {
   XCircle,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Level, Unit } from '../types/circuit';
-import { validateNumericAnswer } from '../utils/storage';
+import { ElectricalUnit, Level, Unit } from '../types/circuit';
+import { ELECTRICAL_UNITS, validateNumericAnswer } from '../utils/storage';
 import { CircuitDiagram } from './CircuitDiagram';
+import { Formula, SafeMathLine } from './Formula';
+import { Mascota } from './Mascota';
 import { MathText } from './MathText';
 
 interface ExerciseScreenProps {
@@ -24,6 +27,7 @@ interface ExerciseScreenProps {
   onExit: () => void;
   onOpenFormula: () => void;
   onOpenTheory: () => void;
+  onOpenSymbols: () => void;
   onAnswerOutcome: (outcome: { isCorrect: boolean; attempt: 1 | 2 }) => number;
   onCompleteLevel: (summary: {
     correctCount: number;
@@ -42,6 +46,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
   onExit,
   onOpenFormula,
   onOpenTheory,
+  onOpenSymbols,
   onAnswerOutcome,
   onCompleteLevel,
 }) => {
@@ -49,8 +54,11 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
   const [attempt, setAttempt] = useState<1 | 2>(1);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [numericValue, setNumericValue] = useState('');
+  const [selectedUnit, setSelectedUnit] = useState<ElectricalUnit | null>(null);
+  const [wrongUnitHint, setWrongUnitHint] = useState(false);
   const [formatError, setFormatError] = useState<string | null>(null);
   const [sheetState, setSheetState] = useState<SheetState>('idle');
+  const [sheetExercise, setSheetExercise] = useState(level.exercises[0]);
   const [lastXpAwarded, setLastXpAwarded] = useState(0);
 
   // Session tallies
@@ -68,6 +76,8 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
     setAttempt(1);
     setSelectedOption(null);
     setNumericValue('');
+    setSelectedUnit(null);
+    setWrongUnitHint(false);
     setFormatError(null);
     setSheetState('idle');
     setLastXpAwarded(0);
@@ -85,6 +95,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
   const handleCheck = () => {
     if (!canSubmit) return;
     setFormatError(null);
+    setWrongUnitHint(false);
 
     let isCorrect = false;
 
@@ -95,18 +106,23 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
         numericValue,
         exercise.exactValue,
         0.03,
-        exercise.unit
+        exercise.unit,
+        selectedUnit
       );
       if (!validation.validFormat) {
         setFormatError(
           validation.errorMessage ||
-            'Ingresa un valor numérico válido (ejemplo: 4.5 o 4,5).'
+            'Ingresa un valor numérico válido (máximo 2 decimales).'
         );
         return;
       }
       isCorrect = validation.isCorrect;
+      if (validation.wrongUnitOnly) {
+        setWrongUnitHint(true);
+      }
     }
 
+    setSheetExercise(exercise);
     if (isCorrect) {
       const gained = onAnswerOutcome({ isCorrect: true, attempt });
       setCorrectCount((c) => c + 1);
@@ -129,7 +145,11 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
     setSheetState('idle');
     setFormatError(null);
     if (exercise.kind === 'numeric') {
-      setNumericValue('');
+      if (!wrongUnitHint) {
+        setNumericValue('');
+      }
+      setSelectedUnit(null);
+      setWrongUnitHint(false);
       setTimeout(() => numericInputRef.current?.focus(), 100);
     } else {
       setSelectedOption(null);
@@ -137,6 +157,14 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
   };
 
   const handleContinue = () => {
+    setSheetState('idle');
+    setAttempt(1);
+    setSelectedOption(null);
+    setNumericValue('');
+    setSelectedUnit(null);
+    setWrongUnitHint(false);
+    setFormatError(null);
+    setLastXpAwarded(0);
     if (exerciseIndex + 1 < totalExercises) {
       setExerciseIndex((idx) => idx + 1);
     } else {
@@ -268,7 +296,9 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
           <button
             type="button"
             onClick={onOpenTheory}
-            className="duo-btn-surface inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 text-xs sm:text-sm text-[#2B6C00] whitespace-nowrap shrink-0 cursor-pointer"
+            aria-label="Ver resumen de teoría"
+            title="Teoría"
+            className="duo-btn-surface inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm text-[#2B6C00] whitespace-nowrap shrink-0 cursor-pointer"
           >
             <BookText className="w-4 h-4" />
             <span className="hidden sm:inline">Teoría</span>
@@ -276,11 +306,24 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
 
           <button
             type="button"
+            onClick={onOpenSymbols}
+            aria-label="Abrir guía de simbología"
+            title="Símbolos"
+            className="duo-btn-surface inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm text-[#6D28D9] whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <CircuitBoard className="w-4 h-4" />
+            <span className="hidden sm:inline">Símbolos</span>
+          </button>
+
+          <button
+            type="button"
             onClick={onOpenFormula}
-            className="duo-btn-surface inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 text-xs sm:text-sm text-[#006599] whitespace-nowrap shrink-0 cursor-pointer"
+            aria-label="Abrir formulario rápido"
+            title="Formulario"
+            className="duo-btn-surface inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm text-[#006599] whitespace-nowrap shrink-0 cursor-pointer"
           >
             <BookOpen className="w-4 h-4" />
-            <span>Formulario</span>
+            <span className="hidden sm:inline">Formulario</span>
           </button>
         </div>
 
@@ -293,15 +336,14 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
           className="duo-card p-5 sm:p-8 space-y-6"
         >
           {/* Quiet unboxed metadata line */}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6F7B64] font-semibold">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 font-semibold">
             <span>
               Unidad {unit.id} · Nivel {level.id}: {level.title}
             </span>
             <span>
-              {exercise.kind === 'numeric'
-                ? 'Respuesta numérica (±3% tolerancia)'
-                : 'Opción múltiple · Teclas A–D'}{' '}
-              · Intento {attempt}/2
+              {exercise.kind === 'multiple-choice'
+                ? `Opción múltiple · Teclas A–D · Intento ${attempt}/2`
+                : `Intento ${attempt}/2`}
             </span>
           </div>
 
@@ -371,15 +413,15 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                 })}
               </div>
             ) : (
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 <label
                   htmlFor="numeric-answer-input"
-                  className="block font-display text-sm font-extrabold text-[#171E12]"
+                  className="block font-display text-sm font-extrabold text-slate-900"
                 >
                   Tu respuesta numérica
                 </label>
-                <div className="flex items-stretch gap-2.5 max-w-sm">
-                  <div className="relative flex-1 flex items-center">
+                <div className="flex flex-col sm:flex-row sm:items-stretch gap-2.5">
+                  <div className="relative flex-1 max-w-xs flex items-center">
                     <input
                       ref={numericInputRef}
                       id="numeric-answer-input"
@@ -392,33 +434,60 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                         setNumericValue(e.target.value);
                         if (formatError) setFormatError(null);
                       }}
-                      placeholder={exercise.placeholder || 'Ingresa un número'}
-                      className={`w-full rounded-[16px] border-2 px-4 py-3.5 font-mono text-lg font-bold tabular-nums text-[#171E12] placeholder:text-[#6F7B64]/70 focus:outline-none focus:ring-2 transition-all ${
+                      placeholder="Ingresa el valor"
+                      className={`w-full rounded-[16px] border-2 px-4 py-3.5 font-mono text-lg font-bold tabular-nums text-slate-900 placeholder:font-sans placeholder:text-base placeholder:font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-all ${
                         sheetState === 'correct'
-                          ? 'bg-[#D7FFB8]/60 border-[#58CC02] focus:ring-[#58CC02]/30'
+                          ? 'bg-emerald-50 border-emerald-500 focus:ring-emerald-500/30'
                           : sheetState === 'hint'
-                            ? 'bg-[#FFF5D6]/80 border-[#FF9600] focus:ring-[#FF9600]/30'
+                            ? 'bg-amber-50 border-amber-500 focus:ring-amber-500/30'
                             : sheetState === 'solution'
-                              ? 'bg-[#FFDFE0]/70 border-[#FF4B4B] focus:ring-[#FF4B4B]/30'
-                              : 'bg-white border-[#E5E7EB] focus:border-[#1CB0F6] focus:ring-[#1CB0F6]/20'
+                              ? 'bg-red-50 border-red-500 focus:ring-red-500/30'
+                              : 'bg-white border-stone-200 focus:border-sky-500 focus:ring-sky-500/20'
                       }`}
                     />
                   </div>
+
+                  {/* Neutral unit picker — does NOT reveal the expected unit */}
                   <div
-                    className="px-5 rounded-[16px] bg-[#EEF4E8] border-2 border-[#DAE7CC] flex items-center justify-center font-mono text-lg font-bold text-[#1E5000] select-none shrink-0"
-                    aria-label={`Unidad: ${exercise.unit}`}
+                    className="flex items-center gap-1.5"
+                    role="radiogroup"
+                    aria-label="Selecciona la unidad de tu respuesta"
                   >
-                    {exercise.unit}
+                    {ELECTRICAL_UNITS.map((u) => {
+                      const active = selectedUnit === u;
+                      return (
+                        <button
+                          key={u}
+                          type="button"
+                          disabled={isLocked}
+                          onClick={() => {
+                            setSelectedUnit(active ? null : u);
+                            if (formatError) setFormatError(null);
+                          }}
+                          aria-pressed={active}
+                          className={`min-w-[48px] h-[54px] px-3 rounded-[16px] border-2 font-mono text-base font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                            active
+                              ? 'bg-sky-500 border-sky-600 text-white'
+                              : 'bg-white border-stone-200 hover:bg-stone-100 text-slate-700'
+                          } ${isLocked ? 'cursor-default opacity-80' : 'cursor-pointer'}`}
+                        >
+                          <Formula
+                            tex={u === 'Ω' ? '\\Omega' : `\\text{${u}}`}
+                            variant="inline"
+                          />
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
                 {formatError ? (
-                  <p className="text-xs font-semibold text-[#BA1A1A] flex items-center gap-1.5">
+                  <p className="text-xs font-semibold text-red-700 flex items-center gap-1.5">
                     <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                     {formatError}
                   </p>
                 ) : (
-                  <p className="text-xs text-[#6F7B64]">
-                    Acepta punto o coma decimal (ej. 4.5 o 4,5) y tolerancia de ±3%.
+                  <p className="text-xs text-slate-500">
+                    Solo acepta hasta 2 decimales (punto o coma). Elige o escribe la unidad.
                   </p>
                 )}
               </div>
@@ -455,7 +524,7 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
             transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }}
             role="status"
             aria-live="polite"
-            className={`fixed bottom-0 inset-x-0 z-40 border-t-2 shadow-2xl rounded-t-[24px] ${
+            className={`fixed bottom-0 inset-x-0 z-40 border-t-2 shadow-2xl rounded-t-[24px] max-h-[70dvh] overflow-y-auto md:max-h-none md:overflow-visible ${
               sheetState === 'correct'
                 ? 'bg-[#D7FFB8] border-[#58CC02]'
                 : sheetState === 'hint'
@@ -463,16 +532,15 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                   : 'bg-[#FFDFE0] border-[#FF4B4B]'
             }`}
           >
-            <div className="max-w-3xl mx-auto px-5 sm:px-8 py-5 sm:py-6">
+            <div className="max-w-3xl mx-auto px-5 sm:px-8 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:py-6">
               {/* CORRECT STATE */}
               {sheetState === 'correct' && (
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="flex items-start gap-3.5">
-                    <span className="w-11 h-11 rounded-2xl bg-[#58CC02] border-2 border-[#46A302] text-white flex items-center justify-center shrink-0">
-                      <CheckCircle2 className="w-6 h-6" />
-                    </span>
+                  <div className="flex items-center gap-3.5">
+                    <Mascota pose="acierto" size="sm" className="w-14 sm:w-16" />
                     <div className="space-y-1">
                       <div className="flex items-center gap-2.5 flex-wrap">
+                        <CheckCircle2 className="w-5 h-5 text-[#2B6C00] shrink-0" />
                         <h2 className="font-display text-lg font-black text-[#1E5000]">
                           {attempt === 1
                             ? '¡Excelente, respuesta correcta!'
@@ -484,8 +552,8 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
                       </div>
                       <p className="text-sm text-[#1E5000]">
                         Resultado verificado:{' '}
-                        <strong className="font-mono">
-                          <MathText text={exercise.correctAnswerDisplay} />
+                        <strong className="font-semibold">
+                          <MathText text={sheetExercise.correctAnswerDisplay} />
                         </strong>
                       </p>
                     </div>
@@ -508,16 +576,21 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
               {/* 1ST ERROR: AMBER HINT STATE */}
               {sheetState === 'hint' && (
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="flex items-start gap-3.5">
-                    <span className="w-11 h-11 rounded-2xl bg-[#FF9600] border-2 border-[#D97D00] text-white flex items-center justify-center shrink-0">
-                      <Lightbulb className="w-6 h-6" />
-                    </span>
+                  <div className="flex items-center gap-3.5">
+                    <Mascota pose="pista" size="sm" className="w-14 sm:w-16" />
                     <div className="space-y-1">
-                      <h2 className="font-display text-lg font-black text-[#663800]">
-                        Casi lo tienes · Pista para tu 2.º intento
-                      </h2>
+                      <div className="flex items-center gap-2">
+                        <Lightbulb className="w-5 h-5 text-[#D97D00] shrink-0" />
+                        <h2 className="font-display text-lg font-black text-[#663800]">
+                          {wrongUnitHint
+                            ? 'El número es correcto, ¡revisa la unidad!'
+                            : 'Casi lo tienes · Pista para tu 2.º intento'}
+                        </h2>
+                      </div>
                       <p className="text-sm text-[#663800] leading-relaxed max-w-xl">
-                        <MathText text={exercise.hint} />
+                        {wrongUnitHint
+                          ? 'Tu cálculo numérico coincide, pero la unidad seleccionada no corresponde a la magnitud que pide el problema. Vuelve a intentarlo eligiendo la unidad adecuada.'
+                          : <SafeMathLine text={sheetExercise.hint} />}
                       </p>
                     </div>
                   </div>
@@ -538,23 +611,24 @@ export const ExerciseScreen: React.FC<ExerciseScreenProps> = ({
               {sheetState === 'solution' && (
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                   <div className="flex items-start gap-3.5">
-                    <span className="w-11 h-11 rounded-2xl bg-[#FF4B4B] border-2 border-[#EA2B2B] text-white flex items-center justify-center shrink-0">
-                      <XCircle className="w-6 h-6" />
-                    </span>
+                    <Mascota pose="error" size="sm" className="w-14 sm:w-16" />
                     <div className="space-y-1.5">
-                      <h2 className="font-display text-lg font-black text-[#93000A]">
-                        Respuesta correcta:{' '}
-                        <span className="font-mono">
-                          <MathText text={exercise.correctAnswerDisplay} />
-                        </span>
-                      </h2>
+                      <div className="flex items-center gap-2">
+                        <XCircle className="w-5 h-5 text-[#EA2B2B] shrink-0" />
+                        <h2 className="font-display text-lg font-black text-[#93000A]">
+                          Respuesta correcta:{' '}
+                          <span className="font-sans font-semibold">
+                            <MathText text={sheetExercise.correctAnswerDisplay} />
+                          </span>
+                        </h2>
+                      </div>
                       <p className="font-display text-xs font-extrabold text-[#BA1A1A]">
                         Veamos cómo se resuelve paso a paso:
                       </p>
                       <ol className="space-y-1 text-sm text-[#93000A] list-decimal list-inside">
-                        {exercise.solutionSteps.map((step, i) => (
+                        {sheetExercise.solutionSteps.map((step, i) => (
                           <li key={i} className="leading-snug">
-                            <MathText text={step} />
+                            <SafeMathLine text={step} />
                           </li>
                         ))}
                       </ol>

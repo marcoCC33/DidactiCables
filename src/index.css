@@ -3,39 +3,18 @@
 @theme {
   --font-display: "Nunito", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Commissioner", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Source Code Pro", ui-monospace, SFMono-Regular, monospace;
-
-  --color-duo-green: #58CC02;
-  --color-duo-green-dark: #46A302;
-  --color-duo-green-text: #2B6C00;
-  --color-duo-green-bg: #D7FFB8;
-
-  --color-duo-blue: #1CB0F6;
-  --color-duo-blue-dark: #1899D6;
-  --color-duo-blue-text: #006599;
-  --color-duo-blue-bg: #D2ECFF;
-
-  --color-duo-purple: #CE82FF;
-  --color-duo-purple-dark: #A55EEA;
-  --color-duo-purple-text: #581C87;
-  --color-duo-purple-bg: #F3E5FF;
-
-  --color-duo-amber: #FF9600;
-  --color-duo-amber-dark: #D97D00;
-  --color-duo-amber-text: #8A4F00;
-  --color-duo-amber-bg: #FFF5D6;
-
-  --color-duo-red: #FF4B4B;
-  --color-duo-red-dark: #EA2B2B;
-  --color-duo-red-text: #93000A;
-  --color-duo-red-bg: #FFDFE0;
+  --font-mono: "Nunito", ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
+  html {
+    scrollbar-gutter: stable;
+  }
+
   body {
     font-family: var(--font-sans);
-    background-color: #FFFFFF;
-    color: #171E12;
+    background-color: #FAFAF9; /* bg-stone-50 */
+    color: #0F172A;
   }
 
   h1, h2, h3, h4 {
@@ -44,11 +23,11 @@
   }
 }
 
-/* Tactile Duolingo-style 3D surfaces & buttons (2px border + 4px bottom lip) */
+/* Tactile Duolingo-style physical buttons (border-b-4 depth, minimal shadows) */
 @layer components {
   .duo-card {
     background-color: #FFFFFF;
-    border: 2px solid #E5E7EB;
+    border: 2px solid #E7E5E4;
     border-bottom-width: 4px;
     border-radius: 20px;
   }
@@ -56,88 +35,101 @@
   .duo-btn-green {
     font-family: var(--font-display);
     font-weight: 800;
-    background-color: #58CC02;
+    background-color: #10B981;
     color: #FFFFFF;
-    border: 2px solid #46A302;
-    border-bottom-width: 4px;
+    border-bottom: 4px solid #047857;
     border-radius: 16px;
     transition: transform 100ms ease-out, background-color 100ms ease-out, border-bottom-width 100ms ease-out;
   }
   .duo-btn-green:hover:not(:disabled) {
-    background-color: #61DA06;
+    background-color: #059669;
   }
   .duo-btn-green:active:not(:disabled) {
-    border-bottom-width: 2px;
-    transform: translateY(2px);
+    border-bottom-width: 0px;
+    transform: translateY(4px);
   }
 
   .duo-btn-blue {
     font-family: var(--font-display);
     font-weight: 800;
-    background-color: #1CB0F6;
+    background-color: #0EA5E9;
     color: #FFFFFF;
-    border: 2px solid #1899D6;
-    border-bottom-width: 4px;
+    border-bottom: 4px solid #0369A1;
     border-radius: 16px;
     transition: transform 100ms ease-out, background-color 100ms ease-out, border-bottom-width 100ms ease-out;
   }
   .duo-btn-blue:hover:not(:disabled) {
-    background-color: #2AB7FA;
+    background-color: #0284C7;
   }
   .duo-btn-blue:active:not(:disabled) {
-    border-bottom-width: 2px;
-    transform: translateY(2px);
+    border-bottom-width: 0px;
+    transform: translateY(4px);
+  }
+
+  .duo-btn-violet {
+    font-family: var(--font-display);
+    font-weight: 800;
+    background-color: #8B5CF6;
+    color: #FFFFFF;
+    border-bottom: 4px solid #6D28D9;
+    border-radius: 16px;
+    transition: transform 100ms ease-out, background-color 100ms ease-out, border-bottom-width 100ms ease-out;
+  }
+  .duo-btn-violet:hover:not(:disabled) {
+    background-color: #7C3AED;
+  }
+  .duo-btn-violet:active:not(:disabled) {
+    border-bottom-width: 0px;
+    transform: translateY(4px);
   }
 
   .duo-btn-amber {
     font-family: var(--font-display);
     font-weight: 800;
-    background-color: #FF9600;
+    background-color: #F59E0B;
     color: #FFFFFF;
-    border: 2px solid #D97D00;
-    border-bottom-width: 4px;
+    border-bottom: 4px solid #B45309;
     border-radius: 16px;
     transition: transform 100ms ease-out, background-color 100ms ease-out, border-bottom-width 100ms ease-out;
   }
   .duo-btn-amber:hover:not(:disabled) {
-    background-color: #FFA31F;
+    background-color: #D97706;
   }
   .duo-btn-amber:active:not(:disabled) {
-    border-bottom-width: 2px;
-    transform: translateY(2px);
+    border-bottom-width: 0px;
+    transform: translateY(4px);
   }
 
   .duo-btn-red {
     font-family: var(--font-display);
     font-weight: 800;
-    background-color: #FF4B4B;
+    background-color: #EF4444;
     color: #FFFFFF;
-    border: 2px solid #EA2B2B;
-    border-bottom-width: 4px;
+    border-bottom: 4px solid #B91C1C;
     border-radius: 16px;
     transition: transform 100ms ease-out, background-color 100ms ease-out, border-bottom-width 100ms ease-out;
   }
   .duo-btn-red:hover:not(:disabled) {
-    background-color: #FF5E5E;
+    background-color: #DC2626;
   }
   .duo-btn-red:active:not(:disabled) {
-    border-bottom-width: 2px;
-    transform: translateY(2px);
+    border-bottom-width: 0px;
+    transform: translateY(4px);
   }
 
   .duo-btn-surface {
     font-family: var(--font-display);
     font-weight: 800;
     background-color: #FFFFFF;
-    color: #171E12;
-    border: 2px solid #E5E7EB;
+    color: #1E293B;
+    border: 2px solid #E7E5E4;
     border-bottom-width: 4px;
     border-radius: 16px;
     transition: transform 100ms ease-out, background-color 100ms ease-out, border-color 100ms ease-out, border-bottom-width 100ms ease-out;
   }
   .duo-btn-surface:hover:not(:disabled) {
-    background-color: #F7F9F5;
-    border-color: #D1D9C8;
+    background-color: #F5F5F4;
+    border-color: #D6D3D1;
   }
   .duo-btn-surface:active:not(:disabled) {
     border-bottom-width: 2px;
@@ -145,7 +137,48 @@
   }
 }
 
-/* Remove native number input spinners for clean engineering input */
+@keyframes node-ring-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.16);
+    opacity: 0.15;
+  }
+}
+
+@keyframes float-bubble {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes wire-pulse {
+  0% {
+    stroke-dashoffset: 180;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-node-ring {
+  animation: node-ring-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.animate-float-bubble {
+  animation: float-bubble 2.4s ease-in-out infinite;
+}
+
+.animate-wire-pulse {
+  animation: wire-pulse 1.8s linear infinite;
+}
+
+/* Remove native number input spinners */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
   -webkit-appearance: none;
@@ -157,6 +190,10 @@ input[type="number"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .wire-electron {
+    display: none;
+  }
+
   *,
   *::before,
   *::after {
