@@ -1,31 +1,43 @@
 import React, { useMemo } from 'react';
 import katex from 'katex';
+import { LabeledFormula } from '../types/circuit';
+
+export type FormulaSize = 'sm' | 'md' | 'lg';
 
 export interface FormulaProps {
   tex: string;
+  size?: FormulaSize;
   variant?: 'primary' | 'secondary' | 'inline';
   displayMode?: boolean;
   className?: string;
 }
 
-const VARIANT_CLASSES: Record<NonNullable<FormulaProps['variant']>, string> = {
-  primary: 'text-[19px] sm:text-[21px] font-normal leading-snug',
-  secondary: 'text-[16px] sm:text-[18px] font-normal leading-snug',
-  inline: 'text-[1.02em] font-normal leading-normal',
+const SIZE_CLASSES: Record<FormulaSize, string> = {
+  sm: 'text-[1em] font-normal leading-normal',
+  md: 'text-lg sm:text-xl font-normal leading-snug text-left',
+  lg: 'text-xl font-normal leading-snug text-left',
 };
 
 /**
  * Componente único reutilizable para renderizar fórmulas matemáticas con KaTeX local.
- * - Peso normal (sin negrita), respetando el color del contenedor (por defecto azul #006599 en bloques).
- * - Scroll horizontal interno cuando la fórmula excede el ancho disponible en móvil.
+ * - Tres tamaños estandarizados:
+ *   - sm: inline en párrafos, pistas y pasos de solución (mismo tamaño que el texto circundante).
+ *   - md: tarjetas de "Fórmulas Clave" y "Formulario rápido" (text-lg sm:text-xl).
+ *   - lg: ecuación destacada única (máximo text-xl).
+ * - Scroll horizontal interno en fórmulas en bloque cuando exceden el ancho en móvil.
  * - Manejo discreto de errores si una expresión LaTeX es inválida.
  */
 export const Formula: React.FC<FormulaProps> = ({
   tex,
+  size,
   variant = 'primary',
   displayMode = false,
   className = '',
 }) => {
+  const resolvedSize: FormulaSize =
+    size ?? (variant === 'inline' ? 'sm' : 'md');
+  const isInline = resolvedSize === 'sm' && !displayMode;
+
   const rendered = useMemo(() => {
     try {
       const html = katex.renderToString(tex, {
@@ -51,31 +63,20 @@ export const Formula: React.FC<FormulaProps> = ({
     );
   }
 
-  if (variant === 'inline') {
-    const isLongInline = tex.length > 44;
+  if (isInline) {
     return (
       <span
-        className={`${
-          isLongInline
-            ? 'inline-block max-w-full overflow-x-auto overflow-y-hidden align-middle py-0.5'
-            : 'inline align-baseline'
-        } whitespace-nowrap ${VARIANT_CLASSES.inline} ${className}`}
+        className={`inline align-baseline whitespace-nowrap ${SIZE_CLASSES.sm} ${className}`}
         dangerouslySetInnerHTML={{ __html: rendered.html }}
       />
     );
   }
 
-  const isWideTex = tex.length > 36;
-  const sizeClass =
-    variant === 'primary' && isWideTex
-      ? 'text-[16px] sm:text-[19px] font-normal leading-snug'
-      : variant === 'secondary' && isWideTex
-        ? 'text-[15px] sm:text-[17px] font-normal leading-snug'
-        : VARIANT_CLASSES[variant];
-
   return (
     <div
-      className={`max-w-full overflow-x-auto overflow-y-hidden py-1 ${sizeClass} ${className}`}
+      className={`w-full max-w-full overflow-x-auto overflow-y-hidden text-left py-1 ${
+        displayMode ? 'formula-display-left' : ''
+      } ${SIZE_CLASSES[resolvedSize]} ${className}`}
     >
       <span
         className="inline-block whitespace-nowrap pr-1.5"
@@ -95,30 +96,54 @@ export function isWideFormulaItem(texList?: string[]): boolean {
 }
 
 /**
- * Renderiza la lista de fórmulas de una tarjeta:
- * - Primera fórmula en tamaño principal (19px móvil / 21px escritorio).
- * - Fórmulas equivalentes debajo en tamaño secundario (16px móvil / 18px escritorio),
- *   separadas únicamente por la línea divisoria superior (sin cuadros internos ni "|").
+ * Renderiza la lista de fórmulas de una tarjeta con tipografía y espaciado unificados:
+ * - Todas las fórmulas usan size="md" (text-lg sm:text-xl) y displayMode: true,
+ *   alineadas a la izquierda para que fracciones, sumatorias y expresiones lineales
+ *   conserven la misma escala visual.
  */
 export const FormulaList: React.FC<{
   formulas: string[];
   colorClassName?: string;
 }> = ({ formulas, colorClassName = 'text-[#006599]' }) => {
   if (!formulas.length) return null;
-  const [primary, ...equivalents] = formulas;
 
   return (
-    <div className={`space-y-2 ${colorClassName}`}>
-      <Formula tex={primary} variant="primary" />
-      {equivalents.length > 0 && (
-        <div className="flex flex-col pt-1 border-t border-slate-200/70 divide-y divide-slate-200/70">
-          {equivalents.map((tex, idx) => (
-            <div key={`${idx}-${tex}`} className="min-w-0 py-1.5 first:pt-2 last:pb-0">
-              <Formula tex={tex} variant="secondary" />
-            </div>
-          ))}
+    <div className={`flex flex-col divide-y divide-slate-200/70 text-left ${colorClassName}`}>
+      {formulas.map((tex, idx) => (
+        <div key={`${idx}-${tex}`} className="min-w-0 py-2 first:pt-0 last:pb-0">
+          <Formula tex={tex} size="md" displayMode />
         </div>
-      )}
+      ))}
+    </div>
+  );
+};
+
+/**
+ * Renderiza una lista de fórmulas etiquetadas:
+ * - En móvil, el badge aparece justo encima de su ecuación para evitar desbordamientos.
+ * - En escritorio (sm+), la ecuación va a la izquierda y el badge alineado a la derecha.
+ */
+export const LabeledFormulaList: React.FC<{
+  items: LabeledFormula[];
+  colorClassName?: string;
+}> = ({ items, colorClassName = 'text-[#006599]' }) => {
+  if (!items.length) return null;
+
+  return (
+    <div className={`flex flex-col divide-y divide-slate-200/70 text-left ${colorClassName}`}>
+      {items.map((item, idx) => (
+        <div
+          key={`${idx}-${item.tag}`}
+          className="min-w-0 py-2.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-4"
+        >
+          <span className="order-1 sm:order-2 self-start sm:self-center inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#EEF4E8] border border-[#DAE7CC] font-display text-[11px] font-extrabold text-[#2B6C00] whitespace-nowrap shrink-0">
+            {item.tag}
+          </span>
+          <div className="order-2 sm:order-1 min-w-0 flex-1">
+            <Formula tex={item.tex} size="md" displayMode />
+          </div>
+        </div>
+      ))}
     </div>
   );
 };
@@ -128,7 +153,7 @@ export const FormulaList: React.FC<{
 /* -------------------------------------------------------------------------- */
 
 const PURE_EQUATION_ALLOWED =
-  /^[0-9A-Za-z_.,\s()=+\-−·×/÷²³∑√⇒Ω<>]+$/;
+  /^[0-9A-Za-z_.,\s()=+\-−·×/÷²³∑√⇒Ωµμ<>]+$/;
 
 const SPANISH_WORD_PATTERN =
   /\b(?:en|de|la|el|los|las|por|para|con|sin|que|se|al|del|es|son|un|una|si|no|como|donde|cuando|entre|hasta|sobre|cada|igual|menos|menor|mayor|ambos|todos|todas|resto|pasa|entra|entran|salen|sale|malla|nodo|fuente|corriente|voltaje|potencia|resistencia|ohmios|amperios|voltios|vatios|verificación|sentido|horario|porque)\b/i;
@@ -280,11 +305,12 @@ export function tryConvertPureEquationToTex(rawEquation: string): string | null 
     return null;
   }
 
-  // Convertir raíces cuadradas √(...) a \sqrt{...}
-  tex = tex.replace(/√\(([^()]+)\)/g, (_, inner: string) => `\\sqrt{${inner}}`);
-
-  // Convertir divisiones / y ÷ a \frac{}{}
+  // Convertir divisiones / y ÷ a \frac{}{} dentro y fuera de raíces cuadradas √(...)
   tex = tex.replace(/\s*÷\s*/g, ' / ');
+  tex = tex.replace(
+    /√\(([^()]+)\)/g,
+    (_, inner: string) => `\\sqrt{${convertSlashesToFrac(inner)}}`
+  );
   tex = convertSlashesToFrac(tex);
 
   // Operadores y símbolos matemáticos
@@ -310,12 +336,17 @@ export function tryConvertPureEquationToTex(rawEquation: string): string | null 
   tex = tex
     .replace(/([0-9])\s*kΩ/g, '$1\\,\\text{k}\\Omega')
     .replace(/([0-9])\s*MΩ/g, '$1\\,\\text{M}\\Omega')
+    .replace(/([0-9])\s*[µμ]Ω/g, '$1\\,\\mu\\Omega')
+    .replace(/([0-9])\s*[µμ]A/g, '$1\\,\\mu\\text{A}')
+    .replace(/([0-9])\s*[µμ]V/g, '$1\\,\\mu\\text{V}')
+    .replace(/([0-9])\s*[µμ]W/g, '$1\\,\\mu\\text{W}')
     .replace(/([0-9])\s*mA/g, '$1\\,\\text{mA}')
     .replace(/([0-9])\s*mV/g, '$1\\,\\text{mV}')
     .replace(/([0-9])\s*mW/g, '$1\\,\\text{mW}')
     .replace(/([0-9])\s*Ω/g, '$1\\,\\Omega')
     .replace(/([0-9])\s*([VAW])\b/g, '$1\\,\\text{$2}')
-    .replace(/Ω/g, '\\Omega');
+    .replace(/Ω/g, '\\Omega')
+    .replace(/[µμ]/g, '\\mu');
 
   // Verificar que KaTeX la acepte sin errores antes de devolverla
   try {
@@ -327,10 +358,10 @@ export function tryConvertPureEquationToTex(rawEquation: string): string | null 
 }
 
 const INLINE_EQ_CHUNK =
-  /(?:(?:[−\-]\s*)?(?:∑\s*)?(?:\([^()]{1,42}\)|√\([^()]+\)|(?:Req|RT|RA|RB|RC|Rn|Rx|R23|R1|R2|R3|R4|Vs1|Vs2|Vs|VS|VT|Vx|VA|Vext|V1|V2|V3|V4|IT|IS|Is|IL|IR1|IR2|IR3|I1|I2|I3|I4|PT|PR1|PR2|PR3|PS1|PS2|I_in|I_out|[VRIPn])(?:[²³])?|[0-9][0-9.,]*(?:\s*(?:kΩ|MΩ|mA|mV|mW|Ω|V|A|W))?)(?:\s*(?:[+\-−·×/÷]|⇒)\s*(?:∑\s*)?(?:\([^()]{1,42}\)|√\([^()]+\)|(?:Req|RT|RA|RB|RC|Rn|Rx|R23|R1|R2|R3|R4|Vs1|Vs2|Vs|VS|VT|Vx|VA|Vext|V1|V2|V3|V4|IT|IS|Is|IL|IR1|IR2|IR3|I1|I2|I3|I4|PT|PR1|PR2|PR3|PS1|PS2|I_in|I_out|[VRIPn])(?:[²³])?|[0-9][0-9.,]*(?:\s*(?:kΩ|MΩ|mA|mV|mW|Ω|V|A|W))?))*)(?:\s*=\s*(?:(?:[−\-]\s*)?(?:∑\s*)?(?:\([^()]{1,42}\)|√\([^()]+\)|(?:Req|RT|RA|RB|RC|Rn|Rx|R23|R1|R2|R3|R4|Vs1|Vs2|Vs|VS|VT|Vx|VA|Vext|V1|V2|V3|V4|IT|IS|Is|IL|IR1|IR2|IR3|I1|I2|I3|I4|PT|PR1|PR2|PR3|PS1|PS2|I_in|I_out|[VRIPn])(?:[²³])?|[0-9][0-9.,]*(?:\s*(?:kΩ|MΩ|mA|mV|mW|Ω|V|A|W))?)(?:\s*(?:[+\-−·×/÷]|⇒)\s*(?:∑\s*)?(?:\([^()]{1,42}\)|√\([^()]+\)|(?:Req|RT|RA|RB|RC|Rn|Rx|R23|R1|R2|R3|R4|Vs1|Vs2|Vs|VS|VT|Vx|VA|Vext|V1|V2|V3|V4|IT|IS|Is|IL|IR1|IR2|IR3|I1|I2|I3|I4|PT|PR1|PR2|PR3|PS1|PS2|I_in|I_out|[VRIPn])(?:[²³])?|[0-9][0-9.,]*(?:\s*(?:kΩ|MΩ|mA|mV|mW|Ω|V|A|W))?))*))+/g;
+  /(?:(?:[−\-]\s*)?(?:∑\s*)?(?:\([^()]{1,42}\)|√\([^()]+\)|(?:Req|RT|RA|RB|RC|Rn|Rx|R23|R1|R2|R3|R4|Vs1|Vs2|Vs|VS|VT|Vx|VA|Vext|V1|V2|V3|V4|IT|IS|Is|IL|IR1|IR2|IR3|I1|I2|I3|I4|PT|PR1|PR2|PR3|PS1|PS2|I_in|I_out|[VRIPn])(?:[²³])?|[0-9][0-9.,]*(?:\s*(?:kΩ|MΩ|[µμ]Ω|[µμ]A|[µμ]V|[µμ]W|mA|mV|mW|Ω|V|A|W))?)(?:\s*(?:[+\-−·×/÷]|⇒)\s*(?:∑\s*)?(?:\([^()]{1,42}\)|√\([^()]+\)|(?:Req|RT|RA|RB|RC|Rn|Rx|R23|R1|R2|R3|R4|Vs1|Vs2|Vs|VS|VT|Vx|VA|Vext|V1|V2|V3|V4|IT|IS|Is|IL|IR1|IR2|IR3|I1|I2|I3|I4|PT|PR1|PR2|PR3|PS1|PS2|I_in|I_out|[VRIPn])(?:[²³])?|[0-9][0-9.,]*(?:\s*(?:kΩ|MΩ|[µμ]Ω|[µμ]A|[µμ]V|[µμ]W|mA|mV|mW|Ω|V|A|W))?))*)(?:\s*=\s*(?:(?:[−\-]\s*)?(?:∑\s*)?(?:\([^()]{1,42}\)|√\([^()]+\)|(?:Req|RT|RA|RB|RC|Rn|Rx|R23|R1|R2|R3|R4|Vs1|Vs2|Vs|VS|VT|Vx|VA|Vext|V1|V2|V3|V4|IT|IS|Is|IL|IR1|IR2|IR3|I1|I2|I3|I4|PT|PR1|PR2|PR3|PS1|PS2|I_in|I_out|[VRIPn])(?:[²³])?|[0-9][0-9.,]*(?:\s*(?:kΩ|MΩ|[µμ]Ω|[µμ]A|[µμ]V|[µμ]W|mA|mV|mW|Ω|V|A|W))?)(?:\s*(?:[+\-−·×/÷]|⇒)\s*(?:∑\s*)?(?:\([^()]{1,42}\)|√\([^()]+\)|(?:Req|RT|RA|RB|RC|Rn|Rx|R23|R1|R2|R3|R4|Vs1|Vs2|Vs|VS|VT|Vx|VA|Vext|V1|V2|V3|V4|IT|IS|Is|IL|IR1|IR2|IR3|I1|I2|I3|I4|PT|PR1|PR2|PR3|PS1|PS2|I_in|I_out|[VRIPn])(?:[²³])?|[0-9][0-9.,]*(?:\s*(?:kΩ|MΩ|[µμ]Ω|[µμ]A|[µμ]V|[µμ]W|mA|mV|mW|Ω|V|A|W))?))*))+/g;
 
 const SUBSCRIPT_VAR_REGEX =
-  /(\(\s*n\s*[−\-]\s*1\s*\)|\(\s*k\s*,\s*m\s*,\s*M\s*\)|\[\s*(?:kΩ|MΩ|mA|mV|mW|Ω|V|A|W)\s*\]|(?:kΩ|MΩ|mA|mV|mW|Ω|V|A|W)\s*(?:→|↔)\s*(?:kΩ|MΩ|mA|mV|mW|Ω|V|A|W)|[0-9][0-9.,]*\s*(?:kΩ|MΩ|mA|mV|mW|Ω|V|A|W)(?:\s*[+−\-]\s*(?:[0-9][0-9.,]*\s*(?:kΩ|MΩ|mA|mV|mW|Ω|V|A|W)|(?:Req|RT|RA|RB|RC|Rn|Rx|R23|R1|R2|R3|R4|Vs1|Vs2|Vs|VS|VT|Vx|VA|Vext|V1|V2|V3|V4|IT|IS|Is|IL|IR1|IR2|IR3|I1|I2|I3|I4|PT|PR1|PR2|PR3|PS1|PS2|I_in|I_out|[VIRP])))*|\+I\b|\b(?:R|V|I|P)_(?:[a-zA-Z0-9]+)\b|\b(?:Req|RT|RA|RB|RC|Rn|Rx|R23|R1|R2|R3|R4|Vs1|Vs2|Vs|VS|VT|Vx|VA|Vext|V1|V2|V3|V4|IT|IS|Is|IL|IR1|IR2|IR3|I1|I2|I3|I4|PT|PR1|PR2|PR3|PS1|PS2)\b|\b(?:kΩ|MΩ|mA|mV|mW)\b|Ω|\b[VIRPAWM]\b)/g;
+  /(\(\s*n\s*[−\-]\s*1\s*\)|\(\s*k\s*,\s*m\s*,\s*M\s*\)|\[\s*(?:kΩ|MΩ|[µμ]Ω|[µμ]A|[µμ]V|[µμ]W|mA|mV|mW|Ω|V|A|W)\s*\]|(?:kΩ|MΩ|[µμ]Ω|[µμ]A|[µμ]V|[µμ]W|mA|mV|mW|Ω|V|A|W)\s*(?:→|↔)\s*(?:kΩ|MΩ|[µμ]Ω|[µμ]A|[µμ]V|[µμ]W|mA|mV|mW|Ω|V|A|W)|[0-9][0-9.,]*\s*(?:kΩ|MΩ|[µμ]Ω|[µμ]A|[µμ]V|[µμ]W|mA|mV|mW|Ω|V|A|W)(?:\s*[+−\-]\s*(?:[0-9][0-9.,]*\s*(?:kΩ|MΩ|[µμ]Ω|[µμ]A|[µμ]V|[µμ]W|mA|mV|mW|Ω|V|A|W)|(?:Req|RT|RA|RB|RC|Rn|Rx|R23|R1|R2|R3|R4|Vs1|Vs2|Vs|VS|VT|Vx|VA|Vext|V1|V2|V3|V4|IT|IS|Is|IL|IR1|IR2|IR3|I1|I2|I3|I4|PT|PR1|PR2|PR3|PS1|PS2|I_in|I_out|[VIRP])))*|\+I\b|\b(?:R|V|I|P)_(?:[a-zA-Z0-9]+)\b|\b(?:Req|RT|RA|RB|RC|Rn|Rx|R23|R1|R2|R3|R4|Vs1|Vs2|Vs|VS|VT|Vx|VA|Vext|V1|V2|V3|V4|IT|IS|Is|IL|IR1|IR2|IR3|I1|I2|I3|I4|PT|PR1|PR2|PR3|PS1|PS2)\b|\b(?:kΩ|MΩ|mA|mV|mW)\b|[µμ](?:Ω|A|V|W)|Ω|\b[VIRPAWM]\b)/g;
 
 function formatUnitTex(unit: string): string {
   switch (unit) {
@@ -338,6 +369,18 @@ function formatUnitTex(unit: string): string {
       return '\\text{k}\\Omega';
     case 'MΩ':
       return '\\text{M}\\Omega';
+    case 'µΩ':
+    case 'μΩ':
+      return '\\mu\\Omega';
+    case 'µA':
+    case 'μA':
+      return '\\mu\\text{A}';
+    case 'µV':
+    case 'μV':
+      return '\\mu\\text{V}';
+    case 'µW':
+    case 'μW':
+      return '\\mu\\text{W}';
     case 'Ω':
       return '\\Omega';
     default:
@@ -406,11 +449,14 @@ function convertInlineFragmentToTex(part: string): string | null {
         /\b(R|V|I|P)(eq|T|A|B|C|n|x|23|s1|s2|s|S|L|R1|R2|R3|S1|S2|ext|[1-4])\b/g,
         '$1_{$2}'
       )
-      .replace(/([0-9])\s*(kΩ|MΩ|mA|mV|mW|Ω|V|A|W)\b/g, (_, d: string, u: string) => `${d}\\,${formatUnitTex(u)}`)
+      .replace(
+        /([0-9])\s*(kΩ|MΩ|[µμ]Ω|[µμ]A|[µμ]V|[µμ]W|mA|mV|mW|Ω|V|A|W)/g,
+        (_, d: string, u: string) => `${d}\\,${formatUnitTex(u)}`
+      )
       .replace(/([0-9])\s*Ω/g, '$1\\,\\Omega');
   }
   // Unidades prefijadas o Ω suelto
-  if (/^(?:kΩ|MΩ|mA|mV|mW|Ω)$/.test(part)) {
+  if (/^(?:kΩ|MΩ|[µμ]Ω|[µμ]A|[µμ]V|[µμ]W|mA|mV|mW|Ω)$/.test(part)) {
     return formatUnitTex(part);
   }
   if (part === '+I') return '+I';
@@ -514,7 +560,7 @@ function renderPiecesWithGluedPunctuation(
       nodes.push(
         <span key={`grp-${i}`} className="whitespace-nowrap">
           {leading}
-          <Formula tex={cur.value} variant="inline" className={formulaClassName} />
+          <Formula tex={cur.value} size="sm" className={formulaClassName} />
           {trailing}
         </span>
       );
@@ -523,7 +569,7 @@ function renderPiecesWithGluedPunctuation(
         <Formula
           key={`eq-${i}`}
           tex={cur.value}
-          variant="inline"
+          size="sm"
           className={formulaClassName}
         />
       );

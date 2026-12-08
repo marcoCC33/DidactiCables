@@ -115,15 +115,31 @@ export const TopBar: React.FC<TopBarProps> = ({
             </span>
           </div>
 
-          {/* Right edge: Ghost Modo Docente button (icon+text on desktop, icon-only on mobile) */}
+          {/* Right edge: Modo Docente button (highlighted when Evaluation Mode is active) */}
           <button
             type="button"
             onClick={onOpenTeacherMode}
-            aria-label="Modo Docente"
-            title="Modo Docente"
-            className="ml-0.5 sm:ml-1 inline-flex items-center justify-center gap-1.5 min-w-[38px] sm:min-w-[40px] h-9 px-2 sm:px-3 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-stone-100 font-display text-xs sm:text-sm font-extrabold transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 cursor-pointer"
+            aria-label={
+              progress.teacherUnlockAll
+                ? 'Modo Docente (Evaluación activa)'
+                : 'Modo Docente'
+            }
+            title={
+              progress.teacherUnlockAll
+                ? 'Modo Docente · Evaluación activa'
+                : 'Modo Docente'
+            }
+            className={`ml-0.5 sm:ml-1 inline-flex items-center justify-center gap-1.5 min-w-[38px] sm:min-w-[40px] h-9 px-2.5 sm:px-3 rounded-xl font-display text-xs sm:text-sm font-extrabold transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 cursor-pointer ${
+              progress.teacherUnlockAll
+                ? 'bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-stone-100'
+            }`}
           >
-            <GraduationCap className="w-4 h-4 text-slate-500" />
+            <GraduationCap
+              className={`w-4 h-4 ${
+                progress.teacherUnlockAll ? 'text-emerald-600' : 'text-slate-500'
+              }`}
+            />
             <span className="hidden md:inline">Modo Docente</span>
           </button>
         </div>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getLevelById } from '../data/curriculum';
-import { SessionResult, UserProgress } from '../types/circuit';
+import { LevelSessionProgress, SessionResult, UserProgress } from '../types/circuit';
 import {
   canTakeUnitSkipExam,
   isLevelUnlocked,
@@ -61,21 +61,34 @@ export function useProgress() {
       sessionXp,
     }: CompleteLevelInput): SessionResult => {
       const scorePercent = Math.round((correctCount / totalQuestions) * 100);
-      const completionBonusXp = 40;
+      const requiredCorrect = Math.ceil(totalQuestions * 0.75); // Al menos 3 de 4 aciertos
+      const passed = correctCount >= requiredCorrect;
+      const completionBonusXp = passed ? 40 : 0;
       const totalSessionXp = sessionXp + completionBonusXp;
 
       const wasAlreadyCompleted = Boolean(progress.completedLevels[levelId]?.completed);
       const nextLevel = getLevelById(levelId + 1);
       const newlyUnlockedLevelId =
-        !wasAlreadyCompleted && nextLevel && !isLevelUnlocked(nextLevel.id, progress)
+        passed && !wasAlreadyCompleted && nextLevel && !isLevelUnlocked(nextLevel.id, progress)
           ? nextLevel.id
           : null;
 
       setProgress((prev) => {
         const existing = prev.completedLevels[levelId];
+        const nextInProgress = { ...prev.inProgressLevels };
+        delete nextInProgress[levelId];
+
+        if (!passed) {
+          return {
+            ...prev,
+            inProgressLevels: nextInProgress,
+          };
+        }
+
         return {
           ...prev,
           xp: prev.xp + completionBonusXp,
+          inProgressLevels: nextInProgress,
           completedLevels: {
             ...prev.completedLevels,
             [levelId]: {
@@ -97,6 +110,7 @@ export function useProgress() {
         errorCount,
         totalQuestions,
         scorePercent,
+        passed,
         xpEarned: totalSessionXp,
         firstTryCount,
         newlyUnlockedLevelId,
@@ -104,6 +118,28 @@ export function useProgress() {
     },
     [progress]
   );
+
+  const saveLevelSessionProgress = useCallback((session: LevelSessionProgress) => {
+    setProgress((prev) => ({
+      ...prev,
+      inProgressLevels: {
+        ...prev.inProgressLevels,
+        [session.levelId]: session,
+      },
+    }));
+  }, []);
+
+  const clearLevelSessionProgress = useCallback((levelId: number) => {
+    setProgress((prev) => {
+      if (!prev.inProgressLevels[levelId]) return prev;
+      const nextInProgress = { ...prev.inProgressLevels };
+      delete nextInProgress[levelId];
+      return {
+        ...prev,
+        inProgressLevels: nextInProgress,
+      };
+    });
+  }, []);
 
   const unlockUnitByExam = useCallback((targetUnitId: number, bonusXp = 60) => {
     setProgress((prev) => {
@@ -156,6 +192,8 @@ export function useProgress() {
     progress,
     recordAnswer,
     completeLevel,
+    saveLevelSessionProgress,
+    clearLevelSessionProgress,
     unlockUnitByExam,
     setTeacherUnlockAll,
     setStudentName,

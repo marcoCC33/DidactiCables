@@ -178,6 +178,21 @@
   animation: wire-pulse 1.8s linear infinite;
 }
 
+/* Standardized global KaTeX scale and compact display margins */
+.katex {
+  font-size: 1.05em;
+}
+
+.katex-display {
+  margin: 0.25rem 0;
+}
+
+/* Keep KaTeX display-mode formulas left-aligned inside formula cards */
+.formula-display-left .katex-display {
+  margin: 0.25rem 0;
+  text-align: left;
+}
+
 /* Remove native number input spinners */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {

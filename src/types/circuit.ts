@@ -1,121 +1,66 @@
 export type ElectricalUnit = 'Ω' | 'V' | 'A' | 'W';
 
-export type CircuitDiagramSpec =
-  | {
-      /**
-       * Modo híbrido: permite usar diagramas propios del equipo (.svg o .png)
-       * ubicados en `src/assets/circuits/` (por ejemplo: "/src/assets/circuits/u1_n2_e1.svg").
-       */
-      type: 'custom-image';
-      src: string;
-      alt: string;
-      caption?: string;
-    }
-  | {
-      type: 'simple-loop';
-      voltageLabel: string;
-      resistorLabel: string;
-      currentLabel?: string;
-      topNote?: string;
-      highlightPart?: 'source' | 'resistor' | 'current';
-    }
-  | {
-      type: 'series-3';
-      voltageLabel: string;
-      r1: string;
-      r2: string;
-      r3: string;
-      currentLabel?: string;
-    }
-  | {
-      type: 'parallel-2';
-      voltageLabel: string;
-      r1: string;
-      r2: string;
-      currentLabel?: string;
-    }
-  | {
-      type: 'series-parallel';
-      voltageLabel: string;
-      r1: string;
-      r2: string;
-      r3: string;
-      currentLabel?: string;
-    }
-  | {
-      type: 'voltage-divider';
-      vs: string;
-      r1: string;
-      r2: string;
-      v1Label?: string;
-      v2Label?: string;
-      highlightResistor?: 'r1' | 'r2';
-    }
-  | {
-      type: 'current-divider';
-      it: string;
-      r1: string;
-      r2: string;
-      i1Label?: string;
-      i2Label?: string;
-      highlightBranch?: 'r1' | 'r2';
-    }
-  | {
-      type: 'kcl-node';
-      nodeLabel: string;
-      in1: string;
-      in2: string;
-      out1: string;
-      out2: string;
-    }
-  | {
-      type: 'kvl-loop';
-      vs: string;
-      v1: string;
-      v2: string;
-      v3: string;
-      highlightV3?: boolean;
-    }
-  | {
-      type: 'kvl-two-sources';
-      vs1: string;
-      vs2: string;
-      r1: string;
-      r2: string;
-      currentLabel: string;
-    }
-  | {
-      type: 'nodal-single';
-      nodeLabel: string;
-      vs?: string;
-      r1: string;
-      r2: string;
-      isLabel?: string;
-      showGndHighlight?: boolean;
-    }
-  | {
-      type: 'mesh-two';
-      v1: string;
-      r1: string;
-      r3: string;
-      r2: string;
-      i1Label: string;
-      i2Label: string;
-    }
-  | {
-      type: 'nodal-two-sources';
-      nodeLabel: string;
-      v1: string;
-      r1: string;
-      v2: string;
-      r2: string;
-      r3: string;
-    };
+export type CircuitDiagramId =
+  // Unit 1 · Level 1
+  | 'circuit-u1-n1-example'
+  | 'circuit-u1-n1-e1'
+  | 'circuit-u1-n1-e2'
+  | 'circuit-u1-n1-e3'
+  | 'circuit-u1-n1-e4'
+  // Unit 1 · Level 2
+  | 'circuit-u1-n2-example'
+  | 'circuit-u1-n2-e1'
+  | 'circuit-u1-n2-e2'
+  | 'circuit-u1-n2-e3'
+  | 'circuit-u1-n2-e4'
+  // Unit 2 · Level 3
+  | 'circuit-u2-n3-t1'
+  | 'circuit-u2-n3-example-1'
+  | 'circuit-u2-n3-example-2'
+  | 'circuit-u2-n3-e1'
+  | 'circuit-u2-n3-e2'
+  | 'circuit-u2-n3-e3'
+  | 'circuit-u2-n3-e4'
+  // Unit 2 · Level 4
+  | 'circuit-u2-n4-example'
+  | 'circuit-u2-n4-e1'
+  | 'circuit-u2-n4-e2'
+  | 'circuit-u2-n4-e3'
+  | 'circuit-u2-n4-e4'
+  // Unit 3 · Level 5
+  | 'circuit-u3-n5-example'
+  | 'circuit-u3-n5-e1'
+  | 'circuit-u3-n5-e2'
+  | 'circuit-u3-n5-e3'
+  | 'circuit-u3-n5-e4'
+  // Unit 3 · Level 6
+  | 'circuit-u3-n6-t1'
+  | 'circuit-u3-n6-t2'
+  | 'circuit-u3-n6-t3'
+  | 'circuit-u3-n6-t4'
+  | 'circuit-u3-n6-example'
+  | 'circuit-u3-n6-e1'
+  | 'circuit-u3-n6-e2'
+  | 'circuit-u3-n6-e3'
+  | 'circuit-u3-n6-e4';
+
+export interface CircuitDiagramSpec {
+  id: CircuitDiagramId;
+}
+
+export interface LabeledFormula {
+  tag: string;
+  tex: string;
+}
 
 export interface FormulaItem {
   expression: string;
   /** Lista de fórmulas equivalentes en LaTeX para renderizado con KaTeX (sin separador "|"). */
   texList?: string[];
+  /** Fórmulas con etiqueta individual clara (encabezado arriba + badge por ecuación). */
+  labeledFormulas?: LabeledFormula[];
+  /** Regla clave destacada al pie de la tarjeta de fórmulas. */
+  keyRule?: string;
   /** Pasos resumidos para métodos sin ecuación única estándar (ej. Análisis de Nodos y Mallas). */
   steps?: string[];
   label: string;
@@ -123,6 +68,8 @@ export interface FormulaItem {
 }
 
 export interface WorkedExample {
+  /** Título opcional (por ejemplo "Ejemplo resuelto · Circuito mixto"). */
+  title?: string;
   statement: string;
   diagram: CircuitDiagramSpec;
   steps: string[];
@@ -131,14 +78,30 @@ export interface WorkedExample {
   resultTex?: string;
 }
 
+export interface ConceptBullet {
+  label: string;
+  text: string;
+}
+
+export interface ConceptTable {
+  headers: string[];
+  rows: string[][];
+}
+
 export interface LevelTheory {
   intro: string;
   concepts: {
     title: string;
-    description: string;
+    description?: string;
+    bullets?: ConceptBullet[];
+    table?: ConceptTable;
+    diagram?: CircuitDiagramSpec;
+    fullWidth?: boolean;
   }[];
   formulas: FormulaItem[];
   workedExample: WorkedExample;
+  /** Ejemplos resueltos adicionales mostrados debajo del primero (ej. circuito mixto). */
+  extraWorkedExamples?: WorkedExample[];
 }
 
 export interface MultipleChoiceOption {
@@ -200,6 +163,17 @@ export interface LevelCompletion {
   completedAt: string;
 }
 
+export interface LevelSessionProgress {
+  levelId: number;
+  exerciseIndex: number;
+  attempt: 1 | 2;
+  correctCount: number;
+  errorCount: number;
+  firstTryCount: number;
+  sessionXp: number;
+  updatedAt: string;
+}
+
 export interface UserProgress {
   version: number;
   /** Nombre elegido por el estudiante al iniciar por primera vez (null si aún no lo configura). */
@@ -208,6 +182,8 @@ export interface UserProgress {
   currentStreak: number;
   bestStreak: number;
   completedLevels: Record<number, LevelCompletion>;
+  /** Progreso guardado de niveles con ejercicios en curso para retomar después. */
+  inProgressLevels: Record<number, LevelSessionProgress>;
   /** Unidades desbloqueadas mediante examen de ubicación de unidades previas (ej. [2] o [3]). */
   unlockedByExamUnits: number[];
   /** Interruptor del Modo Docente para desbloquear temporalmente todos los niveles. */
@@ -220,6 +196,7 @@ export interface SessionResult {
   errorCount: number;
   totalQuestions: number;
   scorePercent: number;
+  passed: boolean;
   xpEarned: number;
   firstTryCount: number;
   newlyUnlockedLevelId: number | null;

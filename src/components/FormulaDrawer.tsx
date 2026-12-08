@@ -1,9 +1,9 @@
-import React from 'react';
-import { X } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
+import { X, Zap } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { CURRICULUM } from '../data/curriculum';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
-import { Formula, FormulaList } from './Formula';
+import { Formula, FormulaList, LabeledFormulaList } from './Formula';
 import { Mascota } from './Mascota';
 import { MathText } from './MathText';
 
@@ -19,6 +19,24 @@ export const FormulaDrawer: React.FC<FormulaDrawerProps> = ({
   activeUnitId,
 }) => {
   useBodyScrollLock(open);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const unitSectionRefs = useRef<Record<number, HTMLElement | null>>({});
+
+  useEffect(() => {
+    if (!open || !activeUnitId) return;
+    const rafId = window.requestAnimationFrame(() => {
+      const container = scrollContainerRef.current;
+      const target = unitSectionRefs.current[activeUnitId];
+      if (container && target) {
+        container.scrollTo({
+          top: Math.max(0, target.offsetTop - 24),
+          behavior: 'auto',
+        });
+      }
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [open, activeUnitId]);
+
   return (
     <AnimatePresence>
       {open && (
@@ -34,7 +52,7 @@ export const FormulaDrawer: React.FC<FormulaDrawerProps> = ({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
             onClick={onClose}
-            className="fixed inset-0 bg-[#171E12]/40 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-[#171E12]/35"
           />
 
           <motion.aside
@@ -46,7 +64,7 @@ export const FormulaDrawer: React.FC<FormulaDrawerProps> = ({
           >
             <div className="px-6 py-5 border-b-2 border-[#E5E7EB] flex items-center justify-between gap-4">
               <div className="flex items-center gap-2.5">
-                <Mascota pose="teoria" size="sm" className="w-12 sm:w-14" />
+                <Mascota pose="maestro" size="sm" />
                 <div>
                   <h2
                     id="formula-drawer-title"
@@ -70,11 +88,17 @@ export const FormulaDrawer: React.FC<FormulaDrawerProps> = ({
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+            <div ref={scrollContainerRef} className="relative flex-1 overflow-y-auto p-6 space-y-6">
               {CURRICULUM.map((unit) => {
                 const isCurrent = activeUnitId === unit.id;
                 return (
-                  <section key={unit.id} className="space-y-3">
+                  <section
+                    key={unit.id}
+                    ref={(el) => {
+                      unitSectionRefs.current[unit.id] = el;
+                    }}
+                    className="space-y-3"
+                  >
                     <div className="flex items-center justify-between">
                       <h3 className="font-display text-sm font-extrabold text-[#171E12]">
                         Unidad {unit.id} · {unit.title}
@@ -102,29 +126,51 @@ export const FormulaDrawer: React.FC<FormulaDrawerProps> = ({
                                 <div className="font-display text-sm font-extrabold text-[#006599]">
                                   {f.label}
                                 </div>
-                                <ol className="list-decimal list-inside space-y-1 text-xs text-[#171E12] leading-relaxed">
+                                <ol className="space-y-2 text-xs text-[#171E12] leading-relaxed">
                                   {f.steps.map((step, sIdx) => (
-                                    <li key={sIdx}>
-                                      <MathText text={step} />
+                                    <li key={sIdx} className="flex items-start gap-2.5">
+                                      <span className="w-5 h-5 rounded-full bg-[#D2ECFF]/70 border border-[#1CB0F6]/50 text-[#006599] font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                                        {sIdx + 1}
+                                      </span>
+                                      <span className="min-w-0">
+                                        <MathText text={step} />
+                                      </span>
                                     </li>
                                   ))}
                                 </ol>
-                                <div className="text-[11px] text-[#3F4A36] leading-relaxed pt-1 border-t border-slate-200/70">
-                                  {f.note}
+                              </div>
+                            ) : f.labeledFormulas && f.labeledFormulas.length > 0 ? (
+                              <div className="space-y-2.5">
+                                <div className="font-display text-sm font-extrabold text-[#171E12]">
+                                  <MathText text={f.label} />
                                 </div>
+                                <LabeledFormulaList
+                                  items={f.labeledFormulas}
+                                  colorClassName="text-[#006599]"
+                                />
+                                {f.keyRule && (
+                                  <div className="rounded-xl bg-white/85 border border-[#1CB0F6]/40 px-3 py-2 flex items-center gap-2 text-xs font-medium text-[#004B73]">
+                                    <Zap className="w-3.5 h-3.5 text-[#006599] shrink-0" />
+                                    <span>
+                                      <MathText text={f.keyRule} />
+                                    </span>
+                                  </div>
+                                )}
                               </div>
                             ) : (
                               <>
                                 {f.texList && f.texList.length > 0 ? (
                                   <FormulaList formulas={f.texList} colorClassName="text-[#006599]" />
                                 ) : (
-                                  <Formula tex={f.expression} variant="primary" className="text-[#006599]" />
+                                  <Formula
+                                    tex={f.expression}
+                                    size="md"
+                                    displayMode
+                                    className="text-[#006599]"
+                                  />
                                 )}
                                 <div className="mt-2 font-display text-xs font-extrabold text-[#171E12]">
                                   <MathText text={f.label} />
-                                </div>
-                                <div className="mt-0.5 text-xs text-[#3F4A36] leading-relaxed">
-                                  <MathText text={f.note} />
                                 </div>
                               </>
                             )}
@@ -136,52 +182,78 @@ export const FormulaDrawer: React.FC<FormulaDrawerProps> = ({
                 );
               })}
 
-              <div className="rounded-2xl bg-[#EEF4E8] border-2 border-[#DAE7CC] p-4 text-xs text-[#1E5000] space-y-2">
-                <div className="font-display font-extrabold text-[#1E5000]">
-                  Unidades del Sistema Internacional
-                </div>
-                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-[#1E5000]">
-                  <Formula tex="V\;(\text{Voltios})" variant="inline" />
-                  <span>·</span>
-                  <Formula tex="I\;(\text{Amperios, A})" variant="inline" />
-                  <span>·</span>
-                  <Formula tex="R\;(\text{Ohmios, }\Omega)" variant="inline" />
-                  <span>·</span>
-                  <Formula tex="P\;(\text{Vatios, W})" variant="inline" />
-                </div>
-              </div>
+              <section className="space-y-3">
+                <h3 className="font-display text-sm font-extrabold text-[#171E12]">
+                  Unidades de medida y conversión
+                </h3>
 
-              <div className="rounded-2xl bg-[#F7F9F5] border-2 border-[#E5E7EB] p-4 text-xs text-[#3F4A36] space-y-2.5">
-                <div className="font-display font-extrabold text-[#171E12]">
-                  Conversión de unidades (múltiplos y submúltiplos)
+                <div className="rounded-2xl bg-[#EEF4E8] border-2 border-[#DAE7CC] p-4 text-xs text-[#1E5000] space-y-2">
+                  <div className="font-display font-extrabold text-[#1E5000]">
+                    Unidades del Sistema Internacional
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-[#1E5000]">
+                    <Formula tex="V\;(\text{Voltios})" size="sm" />
+                    <span>·</span>
+                    <Formula tex="I\;(\text{Amperios, A})" size="sm" />
+                    <span>·</span>
+                    <Formula tex="R\;(\text{Ohmios, }\Omega)" size="sm" />
+                    <span>·</span>
+                    <Formula tex="P\;(\text{Vatios, W})" size="sm" />
+                  </div>
                 </div>
-                <ul className="divide-y divide-slate-200/70 text-[13px] text-[#171E12]">
-                  <li className="py-1.5 first:pt-0 last:pb-0">
-                    <Formula
-                      tex="\text{k}\Omega \leftrightarrow \Omega:\quad \text{k}\Omega \to \Omega\;(\times\,1{,}000) \;\cdot\; \Omega \to \text{k}\Omega\;(\div\,1{,}000)"
-                      variant="inline"
-                    />
-                  </li>
-                  <li className="py-1.5 first:pt-0 last:pb-0">
-                    <Formula
-                      tex="\text{mA} \leftrightarrow \text{A}:\quad \text{mA} \to \text{A}\;(\div\,1{,}000) \;\cdot\; \text{A} \to \text{mA}\;(\times\,1{,}000)"
-                      variant="inline"
-                    />
-                  </li>
-                  <li className="py-1.5 first:pt-0 last:pb-0">
-                    <Formula
-                      tex="\text{mV},\,\text{mW}:\quad \text{mili} \to \text{base}\;(\div\,1{,}000) \;\cdot\; \text{base} \to \text{mili}\;(\times\,1{,}000)"
-                      variant="inline"
-                    />
-                  </li>
-                  <li className="py-1.5 first:pt-0 last:pb-0">
-                    <Formula
-                      tex="\text{M (mega)}:\quad \text{base} \to \text{M}\;(\div\,1{,}000{,}000) \;\cdot\; \text{k} \to \text{M}\;(\div\,1{,}000)"
-                      variant="inline"
-                    />
-                  </li>
-                </ul>
-              </div>
+
+                <div className="rounded-2xl bg-[#F7F9F5] border-2 border-[#E5E7EB] p-4 space-y-2.5">
+                  <div className="font-display text-xs font-extrabold text-[#171E12]">
+                    Conversión rápida a unidades base
+                  </div>
+                  <div className="overflow-x-auto rounded-xl border border-[#E5E7EB] bg-white">
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead>
+                        <tr className="bg-[#EEF4E8]/80 border-b border-[#E5E7EB]">
+                          <th className="px-2.5 py-2 font-display font-extrabold text-[#171E12] whitespace-nowrap">
+                            Prefijo
+                          </th>
+                          <th className="px-2.5 py-2 font-display font-extrabold text-[#171E12]">
+                            A unidad base
+                          </th>
+                          <th className="px-2.5 py-2 font-display font-extrabold text-[#171E12] whitespace-nowrap">
+                            Ejemplo
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#E5E7EB] text-[#3F4A36]">
+                        <tr>
+                          <td className="px-2.5 py-2 font-semibold text-[#171E12] whitespace-nowrap">
+                            k (kilo)
+                          </td>
+                          <td className="px-2.5 py-2">Multiplica por 1,000</td>
+                          <td className="px-2.5 py-2 whitespace-nowrap">
+                            <MathText text="2 kΩ = 2,000 Ω" />
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="px-2.5 py-2 font-semibold text-[#171E12] whitespace-nowrap">
+                            m (mili)
+                          </td>
+                          <td className="px-2.5 py-2">Divide entre 1,000</td>
+                          <td className="px-2.5 py-2 whitespace-nowrap">
+                            <MathText text="500 mA = 0.5 A" />
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="px-2.5 py-2 font-semibold text-[#171E12] whitespace-nowrap">
+                            µ (micro)
+                          </td>
+                          <td className="px-2.5 py-2">Divide entre 1,000,000</td>
+                          <td className="px-2.5 py-2 whitespace-nowrap">
+                            <MathText text="500 µA = 0.0005 A" />
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </section>
             </div>
 
             <div className="p-4 border-t-2 border-[#E5E7EB] bg-[#F7F9F5]">

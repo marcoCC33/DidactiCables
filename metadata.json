@@ -1,6 +1,6 @@
 {
   "name": "DidactiCables — Circuitos Eléctricos en Corriente Directa",
-  "description": "DidactiCables: aplicación educativa interactiva estilo Duolingo para aprender análisis de circuitos eléctricos en corriente directa con diagramas SVG, retroalimentación por intentos y modo docente.",
+  "description": "DidactiCables: App educativa para aprender sobre circuitos electricos en corriente directa.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

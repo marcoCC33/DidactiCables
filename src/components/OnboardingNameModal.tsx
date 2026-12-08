@@ -193,7 +193,7 @@ export const OnboardingNameModal: React.FC<OnboardingNameModalProps> = ({
             ) : (
               <>
                 <div className="flex flex-col items-center text-center space-y-2">
-                  <Mascota pose="bienvenida" size="sm" className="w-16" />
+                  <Mascota pose="bienvenida" size="sm" />
                   <h1
                     id="onboarding-name-title"
                     className="font-display text-xl sm:text-2xl font-black text-slate-900"

@@ -4,33 +4,64 @@ export const UNIT_1: Unit = {
   id: 1,
   title: 'Fundamentos',
   description:
-    'Comprende la corriente eléctrica, la conservación de la energía, la conversión de unidades y todas las formas de la Ley de Ohm y la potencia.',
+    'Comprende el voltaje, la corriente y la resistencia, la conversión de unidades y todas las formas de la Ley de Ohm y la potencia.',
   accentColor: 'green',
   levels: [
     {
       id: 1,
       unitId: 1,
       title: 'Voltaje, corriente y resistencia',
-      subtitle: 'Conservación de la energía, conversión de unidades y Ley de Ohm básica',
+      subtitle: 'Magnitudes fundamentales, conversión de unidades y Ley de Ohm básica',
       estimatedMinutes: 5,
       theory: {
         intro:
-          'En todo circuito de corriente directa interactúan tres magnitudes fundamentales: el voltaje (V), la corriente (I) y la resistencia (R). Por conservación de la energía, siempre existe al menos una fuente que entrega energía y elementos que la absorben.',
+          'En todo circuito de corriente directa interactúan tres magnitudes fundamentales: el voltaje (V), la corriente (I) y la resistencia (R). Entender cómo se relacionan te permitirá analizar cualquier circuito.',
         concepts: [
           {
             title: 'Voltaje (V), Corriente (I) y Resistencia (R)',
-            description:
-              'El voltaje [V] impulsa el flujo eléctrico, la corriente [A] mide ese flujo por el conductor y la resistencia [Ω] representa la oposición que presenta el elemento al paso de la corriente.',
+            bullets: [
+              {
+                label: 'Voltaje [V]',
+                text: 'Impulsa el flujo eléctrico.',
+              },
+              {
+                label: 'Corriente [A]',
+                text: 'Mide ese flujo por el conductor.',
+              },
+              {
+                label: 'Resistencia [Ω]',
+                text: 'Representa la oposición que presenta el elemento al paso de la corriente.',
+              },
+            ],
           },
           {
-            title: 'Entrega vs. absorción de energía',
-            description:
-              'Una fuente entrega energía cuando la corriente +I sale por su terminal positivo (+). Un elemento pasivo (como un resistor) absorbe energía cuando +I entra por su terminal (+).',
+            title: '¿Cómo se relacionan V, I y R?',
+            bullets: [
+              {
+                label: 'Más voltaje (V)',
+                text: 'Mayor empuje → circula más corriente (I).',
+              },
+              {
+                label: 'Más resistencia (R)',
+                text: 'Mayor oposición → circula menos corriente (I).',
+              },
+              {
+                label: 'Circuito cerrado',
+                text: 'Para que exista corriente, la fuente y los componentes deben formar un camino cerrado continuo.',
+              },
+            ],
           },
           {
-            title: 'Conversión de unidades (k, m, M)',
-            description:
-              'Antes de sustituir en las fórmulas, trabaja en unidades base (V, A, Ω, W): de kΩ a Ω multiplica por 1,000 (y de Ω a kΩ divide entre 1,000); de mA a A divide entre 1,000 (igual para mV → V y mW → W); para Mega (M) divide entre 1,000,000 desde la unidad base.',
+            title: 'Conversión rápida a unidades base (V, A, Ω, W)',
+            description: 'Antes de usar cualquier fórmula, convierte tus datos así:',
+            table: {
+              headers: ['Prefijo', 'Para pasar a unidad base', 'Ejemplo'],
+              rows: [
+                ['k (kilo)', 'Multiplica por 1,000', '2 kΩ = 2,000 Ω'],
+                ['m (mili)', 'Divide entre 1,000', '500 mA = 0.5 A'],
+                ['µ (micro)', 'Divide entre 1,000,000', '500 µA = 0.0005 A'],
+              ],
+            },
           },
         ],
         formulas: [
@@ -50,13 +81,7 @@ export const UNIT_1: Unit = {
         workedExample: {
           statement:
             'Una fuente de VT = 12 V se conecta a una resistencia R = 4 Ω. Calcula la corriente eléctrica I que circula por el circuito.',
-          diagram: {
-            type: 'simple-loop',
-            voltageLabel: 'VT = 12 V',
-            resistorLabel: 'R = 4 Ω',
-            currentLabel: 'I = ?',
-            highlightPart: 'current',
-          },
+          diagram: { id: 'circuit-u1-n1-example' },
           steps: [
             'Identificamos los datos en unidades base: VT = 12 V y R = 4 Ω.',
             'Aplicamos la Ley de Ohm despejada para corriente: I = VT / R.',
@@ -73,40 +98,22 @@ export const UNIT_1: Unit = {
           order: 1,
           kind: 'multiple-choice',
           prompt:
-            'Según el principio de conservación de la energía y la convención de signos vista en clase, ¿cómo se distingue una fuente que entrega energía de un elemento que absorbe energía?',
-          diagram: {
-            type: 'simple-loop',
-            voltageLabel: 'VT = 12 V',
-            resistorLabel: 'R = 6 Ω',
-            currentLabel: '+I',
-            highlightPart: 'source',
-          },
+            'En un circuito simple de corriente directa con una batería de 12 V y un resistor, si duplicamos el valor de la resistencia manteniendo el mismo voltaje, ¿qué ocurre con la corriente (I)?',
+          diagram: { id: 'circuit-u1-n1-e1' },
           options: [
-            {
-              id: 'A',
-              text: 'La fuente entrega energía cuando +I sale por su terminal (+), y el elemento absorbe energía cuando +I entra por su terminal (+)',
-            },
-            {
-              id: 'B',
-              text: 'Ambos entregan energía mientras la corriente entre por el terminal negativo (−)',
-            },
-            {
-              id: 'C',
-              text: 'Un resistor genera energía eléctrica al aumentar su resistencia en ohmios',
-            },
-            {
-              id: 'D',
-              text: 'En corriente directa no existe relación entre la polaridad y la dirección de I',
-            },
+            { id: 'A', text: 'Se reduce a la mitad' },
+            { id: 'B', text: 'Se duplica' },
+            { id: 'C', text: 'Permanece igual' },
+            { id: 'D', text: 'Baja a cero' },
           ],
           correctOptionId: 'A',
-          hint: 'Recuerda la regla: "siempre debe haber alguien quien entrega la energía y alguien la tiene que recibir". Observa por qué signo entra y sale la flecha +I.',
+          hint: 'Recuerda que la resistencia se opone al paso de la corriente: a mayor oposición, menor flujo.',
           solutionSteps: [
-            'En una fuente que entrega energía, la corriente positiva +I sale del borne (+).',
-            'Al llegar al elemento pasivo (resistor), +I entra por el signo (+) y sale por el (−), indicando que absorbe energía.',
+            'Aplicamos la Ley de Ohm despejada para corriente: I = V / R.',
+            'Si el voltaje V se mantiene en 12 V y la resistencia R aumenta al doble, el denominador se multiplica por 2.',
+            'Por lo tanto, la corriente I se divide entre 2 (se reduce a la mitad).',
           ],
-          correctAnswerDisplay:
-            'Opción A: La fuente entrega energía cuando +I sale por (+), y el elemento absorbe cuando +I entra por (+)',
+          correctAnswerDisplay: 'Opción A: Se reduce a la mitad',
         },
         {
           id: 'u1-l1-e2',
@@ -115,13 +122,7 @@ export const UNIT_1: Unit = {
           kind: 'numeric',
           prompt:
             'Una fuente de corriente directa VT = 18 V alimenta una resistencia R = 6 Ω. Aplica la Ley de Ohm para calcular la corriente I que circula por el circuito.',
-          diagram: {
-            type: 'simple-loop',
-            voltageLabel: 'VT = 18 V',
-            resistorLabel: 'R = 6 Ω',
-            currentLabel: 'I = ?',
-            highlightPart: 'current',
-          },
+          diagram: { id: 'circuit-u1-n1-e2' },
           exactValue: 3,
           unit: 'A',
           placeholder: 'Ej. 3',
@@ -140,13 +141,7 @@ export const UNIT_1: Unit = {
           kind: 'numeric',
           prompt:
             'Por una resistencia R = 8 Ω circula una corriente constante de I = 2.5 A. Calcula el voltaje VT que entrega la fuente.',
-          diagram: {
-            type: 'simple-loop',
-            voltageLabel: 'VT = ?',
-            resistorLabel: 'R = 8 Ω',
-            currentLabel: 'I = 2.5 A',
-            highlightPart: 'source',
-          },
+          diagram: { id: 'circuit-u1-n1-e3' },
           exactValue: 20,
           unit: 'V',
           placeholder: 'Ej. 20',
@@ -165,13 +160,7 @@ export const UNIT_1: Unit = {
           kind: 'numeric',
           prompt:
             'Una fuente VT = 9 V hace circular una corriente I = 300 mA por una resistencia R. Convierte la corriente a amperios y calcula el valor de R.',
-          diagram: {
-            type: 'simple-loop',
-            voltageLabel: 'VT = 9 V',
-            resistorLabel: 'R = ?',
-            currentLabel: 'I = 300 mA',
-            highlightPart: 'resistor',
-          },
+          diagram: { id: 'circuit-u1-n1-e4' },
           exactValue: 30,
           unit: 'Ω',
           placeholder: 'Ej. 30',
@@ -194,18 +183,7 @@ export const UNIT_1: Unit = {
       theory: {
         intro:
           'Combinando la Ley de Ohm (V = I · R) con la ecuación de potencia (P = V · I) se obtienen 12 fórmulas directas para calcular cualquier magnitud a partir de las otras dos.',
-        concepts: [
-          {
-            title: 'Despejes de Voltaje [V] y Corriente [A]',
-            description:
-              'V = I · R = P / I = √(P · R). Para la corriente: I = V / R = P / V = √(P / R).',
-          },
-          {
-            title: 'Despejes de Resistencia [Ω] y Potencia [W]',
-            description:
-              'R = V / I = V² / P = P / I². Para la potencia disipada o entregada: P = V · I = I² · R = V² / R.',
-          },
-        ],
+        concepts: [],
         formulas: [
           {
             expression: 'V = I · R  |  V = P / I  |  V = √(P · R)',
@@ -235,13 +213,7 @@ export const UNIT_1: Unit = {
         workedExample: {
           statement:
             'Una fuente de VT = 20 V hace circular una corriente de I = 35 mA por una resistencia R. Calcula el valor de R y la potencia P disipada.',
-          diagram: {
-            type: 'simple-loop',
-            voltageLabel: 'VT = 20 V',
-            resistorLabel: 'R = ?',
-            currentLabel: 'I = 35 mA',
-            highlightPart: 'resistor',
-          },
+          diagram: { id: 'circuit-u1-n2-example' },
           steps: [
             'Convertimos la corriente a amperios: I = 35 mA = 35 × 10⁻³ A = 0.035 A.',
             'Calculamos la resistencia con Ley de Ohm: R = V / I = 20 V / 0.035 A = 571.43 Ω.',
@@ -258,15 +230,8 @@ export const UNIT_1: Unit = {
           order: 1,
           kind: 'numeric',
           prompt:
-            'Una secadora de cabello con potencia nominal P = 1,200 W se conecta a un voltaje VT = 127 V. Calcula la corriente I que circula por ella.',
-          diagram: {
-            type: 'simple-loop',
-            voltageLabel: 'VT = 127 V',
-            resistorLabel: 'R',
-            currentLabel: 'I = ?',
-            topNote: 'Secadora: P = 1,200 W',
-            highlightPart: 'current',
-          },
+            'Una secadora de cabello con potencia P = 1,200 W se conecta a un voltaje VT = 127 V. Calcula la corriente I que circula por ella.',
+          diagram: { id: 'circuit-u1-n2-e1' },
           exactValue: 9.45,
           unit: 'A',
           placeholder: 'Ej. 9.45',
@@ -285,14 +250,7 @@ export const UNIT_1: Unit = {
           kind: 'numeric',
           prompt:
             'En la misma secadora de cabello (VT = 127 V y P = 1,200 W, con I = 9.45 A), calcula la resistencia interna R.',
-          diagram: {
-            type: 'simple-loop',
-            voltageLabel: 'VT = 127 V',
-            resistorLabel: 'R = ?',
-            currentLabel: 'I = 9.45 A',
-            topNote: 'P = 1,200 W',
-            highlightPart: 'resistor',
-          },
+          diagram: { id: 'circuit-u1-n2-e2' },
           exactValue: 13.44,
           unit: 'Ω',
           placeholder: 'Ej. 13.44',
@@ -311,14 +269,7 @@ export const UNIT_1: Unit = {
           kind: 'numeric',
           prompt:
             'Por una resistencia conectada a VT = 20 V circula una corriente de I = 35 mA (0.035 A). ¿Qué potencia eléctrica P absorbe la resistencia?',
-          diagram: {
-            type: 'simple-loop',
-            voltageLabel: 'VT = 20 V',
-            resistorLabel: 'R',
-            currentLabel: 'I = 35 mA',
-            topNote: 'Calcular P en R',
-            highlightPart: 'resistor',
-          },
+          diagram: { id: 'circuit-u1-n2-e3' },
           exactValue: 0.7,
           unit: 'W',
           placeholder: 'Ej. 0.7',
@@ -337,14 +288,7 @@ export const UNIT_1: Unit = {
           kind: 'multiple-choice',
           prompt:
             'Si en un circuito conoces únicamente la potencia P [W] y la resistencia R [Ω], ¿qué fórmula del formulario permite calcular directamente el voltaje V?',
-          diagram: {
-            type: 'simple-loop',
-            voltageLabel: 'VT = ?',
-            resistorLabel: 'R',
-            currentLabel: 'I',
-            topNote: 'Datos conocidos: P y R',
-            highlightPart: 'source',
-          },
+          diagram: { id: 'circuit-u1-n2-e4' },
           options: [
             { id: 'A', text: 'V = √(P · R)' },
             { id: 'B', text: 'V = √(P / R)' },

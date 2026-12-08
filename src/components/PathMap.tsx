@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
+  BookOpen,
   FastForward,
   Lock,
   Play,
@@ -22,6 +23,8 @@ import { UnitSummaryDrawer } from './UnitSummaryDrawer';
 interface PathMapProps {
   progress: UserProgress;
   onSelectLevel: (levelId: number) => void;
+  onResumeLevel: (levelId: number) => void;
+  onRestartLevel: (levelId: number) => void;
   onStartUnitSkipExam: (unitId: number) => void;
   onDisableTeacherUnlock: () => void;
 }
@@ -51,6 +54,8 @@ const WIRE_COLORS = {
 export const PathMap: React.FC<PathMapProps> = ({
   progress,
   onSelectLevel,
+  onResumeLevel,
+  onRestartLevel,
   onStartUnitSkipExam,
   onDisableTeacherUnlock,
 }) => {
@@ -169,8 +174,9 @@ export const PathMap: React.FC<PathMapProps> = ({
         return (
           <section
             key={unit.id}
+            id={`unit-section-${unit.id}`}
             aria-label={`Unidad ${unit.id}: ${unit.title}`}
-            className="space-y-6"
+            className="space-y-6 scroll-mt-24"
           >
             <UnitBanner
               unit={unit}
@@ -218,7 +224,7 @@ export const PathMap: React.FC<PathMapProps> = ({
                           strokeWidth="3.5"
                           strokeLinecap="round"
                         />
-                        {['0s', '0.75s', '1.5s'].map((beginOffset) => (
+                        {['0s', '-0.75s', '-1.5s'].map((beginOffset) => (
                           <g key={beginOffset} className="wire-electron">
                             <circle r="6" fill={activePalette.glow} opacity="0.35">
                               <animateMotion
@@ -298,6 +304,7 @@ export const PathMap: React.FC<PathMapProps> = ({
                       state={state}
                       stars={stars}
                       isFirstVisit={isFirstVisit && level.id === 1}
+                      hasInProgress={Boolean(progress.inProgressLevels[level.id])}
                       showMascot={isPrimaryCurrent}
                       isSelected={selectedLevelId === level.id}
                       offsetX={offsetX}
@@ -344,6 +351,7 @@ export const PathMap: React.FC<PathMapProps> = ({
               {(() => {
                 const state = getNodeState(selectedLevel.id);
                 const completion = progress.completedLevels[selectedLevel.id];
+                const savedSession = progress.inProgressLevels[selectedLevel.id];
                 const stars = completion?.completed
                   ? computeStars(completion.bestScore)
                   : 0;
@@ -380,8 +388,6 @@ export const PathMap: React.FC<PathMapProps> = ({
 
                     <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500">
                       <span>Teoría + 4 ejercicios</span>
-                      <span aria-hidden="true">·</span>
-                      <span>~{selectedLevel.estimatedMinutes} min</span>
                       {state === 'done' && completion && (
                         <>
                           <span aria-hidden="true">·</span>
@@ -417,6 +423,73 @@ export const PathMap: React.FC<PathMapProps> = ({
                             <span>Saltar a Unidad {selectedUnit.id}</span>
                           </button>
                         )}
+                      </div>
+                    ) : savedSession ? (
+                      <div className="space-y-3 pt-1">
+                        <div className="rounded-2xl bg-sky-50 border border-sky-200 px-4 py-3 space-y-2">
+                          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-sky-900">
+                            <span>Progreso guardado</span>
+                            <span className="font-mono font-bold tabular-nums">
+                              Ejercicio {savedSession.exerciseIndex + 1} de{' '}
+                              {selectedLevel.exercises.length}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            {selectedLevel.exercises.map((ex, idx) => (
+                              <div
+                                key={ex.id}
+                                className={`h-2 flex-1 rounded-full ${
+                                  idx < savedSession.exerciseIndex
+                                    ? 'bg-[#58CC02]'
+                                    : idx === savedSession.exerciseIndex
+                                      ? 'bg-[#1CB0F6]'
+                                      : 'bg-sky-200/80'
+                                }`}
+                              />
+                            ))}
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const id = selectedLevel.id;
+                            setSelectedLevelId(null);
+                            onResumeLevel(id);
+                          }}
+                          className={`${POPOVER_BTN_CLASS[selectedUnit.accentColor]} w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 text-base cursor-pointer`}
+                        >
+                          <Play className="w-4 h-4 fill-current" />
+                          <span>Continuar donde quedaste</span>
+                        </button>
+
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const id = selectedLevel.id;
+                              setSelectedLevelId(null);
+                              onSelectLevel(id);
+                            }}
+                            className="duo-btn-surface inline-flex items-center justify-center gap-1.5 py-2.5 px-3 text-xs sm:text-sm text-slate-700 cursor-pointer"
+                          >
+                            <BookOpen className="w-4 h-4" />
+                            <span>Ver teoría</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const id = selectedLevel.id;
+                              setSelectedLevelId(null);
+                              onRestartLevel(id);
+                            }}
+                            className="duo-btn-surface inline-flex items-center justify-center gap-1.5 py-2.5 px-3 text-xs sm:text-sm text-slate-600 cursor-pointer"
+                          >
+                            <RotateCcw className="w-4 h-4" />
+                            <span>Reiniciar</span>
+                          </button>
+                        </div>
                       </div>
                     ) : (
                       <button
