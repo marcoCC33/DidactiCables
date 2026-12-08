@@ -13,7 +13,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { buildUnitSkipExamQuestions } from '../data/curriculum';
+import { buildUnitSkipExamQuestions, shuffleMultipleChoiceExercise } from '../data/curriculum';
 import { ElectricalUnit, Unit } from '../types/circuit';
 import { ELECTRICAL_UNITS, validateNumericAnswer } from '../utils/storage';
 import { CircuitDiagram } from './CircuitDiagram';
@@ -40,7 +40,7 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
   onGoToUnlockedUnit,
 }) => {
   const questions = useMemo(
-    () => buildUnitSkipExamQuestions(targetUnit.id),
+    () => buildUnitSkipExamQuestions(targetUnit.id).map(shuffleMultipleChoiceExercise),
     [targetUnit.id]
   );
   const totalQuestions = questions.length;
@@ -447,14 +447,15 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
                 })}
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 <label
                   htmlFor="exam-numeric-input"
                   className="block font-display text-sm font-extrabold text-slate-900"
                 >
-                  Tu respuesta numérica
+                  Respuesta
                 </label>
-                <div className="flex flex-col sm:flex-row sm:items-stretch gap-2.5">
+
+                <div className="flex flex-col md:flex-row md:items-center gap-2.5">
                   <input
                     ref={numericInputRef}
                     id="exam-numeric-input"
@@ -468,7 +469,7 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
                       if (formatError) setFormatError(null);
                     }}
                     placeholder="Ingresa el valor"
-                    className={`flex-1 max-w-xs rounded-[16px] border-2 px-4 py-3.5 font-mono text-lg font-bold tabular-nums text-slate-900 placeholder:font-sans placeholder:text-base placeholder:font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-all ${
+                    className={`w-full md:flex-1 md:min-w-0 h-12 rounded-[16px] border-2 px-4 font-mono text-lg font-bold tabular-nums text-slate-900 placeholder:font-sans placeholder:text-base placeholder:font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-all ${
                       sheetState === 'correct'
                         ? 'bg-emerald-50 border-emerald-500'
                         : sheetState === 'wrong'
@@ -476,8 +477,9 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
                           : 'bg-white border-stone-200 focus:border-sky-500 focus:ring-sky-500/20'
                     }`}
                   />
+
                   <div
-                    className="flex items-center gap-1.5"
+                    className="grid grid-cols-4 gap-2 w-full md:flex md:w-auto md:items-center md:gap-1.5 md:shrink-0"
                     role="radiogroup"
                     aria-label="Selecciona la unidad de tu respuesta"
                   >
@@ -493,7 +495,7 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
                             if (formatError) setFormatError(null);
                           }}
                           aria-pressed={active}
-                          className={`min-w-[48px] h-[54px] px-3 rounded-[16px] border-2 font-mono text-base font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                          className={`h-12 md:min-w-[48px] px-3 rounded-[16px] border-2 font-mono text-base font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 flex items-center justify-center ${
                             active
                               ? 'bg-sky-500 border-sky-600 text-white'
                               : 'bg-white border-stone-200 hover:bg-stone-100 text-slate-700'
@@ -501,13 +503,44 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
                         >
                           <Formula
                             tex={u === 'Ω' ? '\\Omega' : `\\text{${u}}`}
-                            variant="inline"
+                            size="sm"
                           />
                         </button>
                       );
                     })}
                   </div>
+
+                  {sheetState === 'idle' && (
+                    <button
+                      type="submit"
+                      disabled={!canSubmit}
+                      className={`hidden md:inline-flex shrink-0 h-12 px-6 items-center justify-center text-sm sm:text-base ${
+                        canSubmit
+                          ? 'duo-btn-green cursor-pointer'
+                          : 'rounded-[16px] font-display font-extrabold bg-[#E5E7EB] text-[#6F7B64] border-2 border-[#D1D5DB] cursor-not-allowed'
+                      }`}
+                    >
+                      Enviar
+                    </button>
+                  )}
                 </div>
+
+                {sheetState === 'idle' && (
+                  <div className="pt-1 md:hidden">
+                    <button
+                      type="submit"
+                      disabled={!canSubmit}
+                      className={`w-full h-12 px-6 text-sm inline-flex items-center justify-center ${
+                        canSubmit
+                          ? 'duo-btn-green cursor-pointer'
+                          : 'rounded-[16px] font-display font-extrabold bg-[#E5E7EB] text-[#6F7B64] border-2 border-[#D1D5DB] cursor-not-allowed'
+                      }`}
+                    >
+                      Enviar
+                    </button>
+                  </div>
+                )}
+
                 {formatError ? (
                   <p className="text-xs font-semibold text-red-700 flex items-center gap-1.5">
                     <AlertCircle className="w-3.5 h-3.5 shrink-0" />
@@ -521,18 +554,18 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
               </div>
             )}
 
-            {sheetState === 'idle' && (
+            {exercise.kind === 'multiple-choice' && sheetState === 'idle' && (
               <div className="pt-2 flex justify-end">
                 <button
                   type="submit"
                   disabled={!canSubmit}
-                  className={`w-full sm:w-auto px-8 py-3.5 text-sm sm:text-base ${
+                  className={`w-full sm:w-auto h-12 px-8 text-sm sm:text-base inline-flex items-center justify-center ${
                     canSubmit
                       ? 'duo-btn-green cursor-pointer'
                       : 'rounded-[16px] font-display font-extrabold bg-[#E5E7EB] text-[#6F7B64] border-2 border-[#D1D5DB] cursor-not-allowed'
                   }`}
                 >
-                  Comprobar respuesta
+                  Enviar
                 </button>
               </div>
             )}
@@ -569,7 +602,7 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
                         ¡Correcto!
                       </h2>
                       <p className="text-sm text-[#1E5000]">
-                        Resultado verificado:{' '}
+                        Respuesta:{' '}
                         <strong className="font-semibold">
                           <MathText text={sheetExercise.correctAnswerDisplay} />
                         </strong>

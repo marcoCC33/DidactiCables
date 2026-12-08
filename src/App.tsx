@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ALL_LEVELS, getLevelById, getUnitById, getUnitByLevelId } from './data/curriculum';
 import { SessionResult } from './types/circuit';
 import { useProgress } from './hooks/useProgress';
@@ -19,11 +19,71 @@ import { OnboardingNameModal } from './components/OnboardingNameModal';
 
 type ViewMode = 'shell' | 'theory' | 'exercise' | 'results' | 'skip-exam';
 
+interface AppRouteState {
+  view: ViewMode;
+  activeTab: ShellTab;
+  activeLevelId: number;
+  skipExamUnitId: number | null;
+}
+
+const DEFAULT_ROUTE: AppRouteState = {
+  view: 'shell',
+  activeTab: 'home',
+  activeLevelId: 1,
+  skipExamUnitId: null,
+};
+
+function routeToHash(route: AppRouteState): string {
+  switch (route.view) {
+    case 'theory':
+      return `#/nivel/${route.activeLevelId}/teoria`;
+    case 'exercise':
+      return `#/nivel/${route.activeLevelId}/ejercicios`;
+    case 'results':
+      return `#/nivel/${route.activeLevelId}/resultados`;
+    case 'skip-exam':
+      return `#/examen-unidad/${route.skipExamUnitId ?? 2}`;
+    case 'shell':
+    default:
+      return route.activeTab === 'home' ? '#/' : `#/${route.activeTab}`;
+  }
+}
+
+function parseHashRoute(hash: string): AppRouteState {
+  const clean = hash.replace(/^#\/?/, '').trim();
+  if (!clean || clean === 'home' || clean === 'inicio') {
+    return DEFAULT_ROUTE;
+  }
+  if (clean === 'formulas' || clean === 'achievements' || clean === 'profile') {
+    return { view: 'shell', activeTab: clean, activeLevelId: 1, skipExamUnitId: null };
+  }
+  const levelMatch = clean.match(/^nivel\/(\d+)\/(teoria|ejercicios|resultados)$/);
+  if (levelMatch) {
+    const levelId = Number(levelMatch[1]);
+    const sub = levelMatch[2];
+    if (getLevelById(levelId)) {
+      const view: ViewMode =
+        sub === 'teoria' ? 'theory' : sub === 'ejercicios' ? 'exercise' : 'results';
+      return { view, activeTab: 'home', activeLevelId: levelId, skipExamUnitId: null };
+    }
+  }
+  const examMatch = clean.match(/^examen-unidad\/(\d+)$/);
+  if (examMatch) {
+    const unitId = Number(examMatch[1]);
+    if (getUnitById(unitId)) {
+      return { view: 'skip-exam', activeTab: 'home', activeLevelId: 1, skipExamUnitId: unitId };
+    }
+  }
+  return DEFAULT_ROUTE;
+}
+
 export default function App() {
   const {
     progress,
     recordAnswer,
     completeLevel,
+    saveLevelSessionProgress,
+    clearLevelSessionProgress,
     unlockUnitByExam,
     setTeacherUnlockAll,
     setStudentName,
@@ -31,15 +91,32 @@ export default function App() {
     checkLevelUnlocked,
   } = useProgress();
 
-  const [view, setView] = useState<ViewMode>('shell');
-  const [activeTab, setActiveTab] = useState<ShellTab>('home');
-  const [activeLevelId, setActiveLevelId] = useState<number>(1);
-  const [skipExamUnitId, setSkipExamUnitId] = useState<number | null>(null);
+  const initialRoute = (() => {
+    const parsed = parseHashRoute(window.location.hash);
+    if (parsed.view === 'results') return DEFAULT_ROUTE;
+    if (
+      (parsed.view === 'theory' || parsed.view === 'exercise') &&
+      !checkLevelUnlocked(parsed.activeLevelId)
+    ) {
+      return DEFAULT_ROUTE;
+    }
+    return parsed;
+  })();
+
+  const [view, setView] = useState<ViewMode>(initialRoute.view);
+  const [activeTab, setActiveTab] = useState<ShellTab>(initialRoute.activeTab);
+  const [activeLevelId, setActiveLevelId] = useState<number>(initialRoute.activeLevelId);
+  const [skipExamUnitId, setSkipExamUnitId] = useState<number | null>(
+    initialRoute.skipExamUnitId
+  );
   const [lastResult, setLastResult] = useState<SessionResult | null>(null);
   const [formulaOpen, setFormulaOpen] = useState(false);
   const [symbolsOpen, setSymbolsOpen] = useState(false);
   const [theoryDrawerOpen, setTheoryDrawerOpen] = useState(false);
   const [teacherOpen, setTeacherOpen] = useState(false);
+
+  const lastResultRef = useRef<SessionResult | null>(null);
+  lastResultRef.current = lastResult;
 
   const activeLevel = getLevelById(activeLevelId) ?? ALL_LEVELS[0];
   const activeUnit = getUnitByLevelId(activeLevel.id);
@@ -47,35 +124,164 @@ export default function App() {
 
   const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 
+  const navigateTo = useCallback(
+    (next: AppRouteState, replace = false) => {
+      setView(next.view);
+      setActiveTab(next.activeTab);
+      setActiveLevelId(next.activeLevelId);
+      setSkipExamUnitId(next.skipExamUnitId);
+      setFormulaOpen(false);
+      setSymbolsOpen(false);
+      setTheoryDrawerOpen(false);
+
+      const nextHash = routeToHash(next);
+      if (replace || window.location.hash === nextHash) {
+        window.history.replaceState(next, '', nextHash);
+      } else {
+        window.history.pushState(next, '', nextHash);
+      }
+    },
+    []
+  );
+
+  // Initialize history state on mount so Back button stays inside the app
+  useEffect(() => {
+    const current: AppRouteState = {
+      view,
+      activeTab,
+      activeLevelId,
+      skipExamUnitId,
+    };
+    window.history.replaceState(current, '', routeToHash(current));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Handle browser Back / Forward navigation
+  useEffect(() => {
+    const onPopState = (event: PopStateEvent) => {
+      const candidate =
+        event.state && typeof event.state === 'object' && 'view' in event.state
+          ? (event.state as AppRouteState)
+          : parseHashRoute(window.location.hash);
+
+      let safeRoute = candidate;
+      if (
+        safeRoute.view === 'results' &&
+        (!lastResultRef.current || lastResultRef.current.levelId !== safeRoute.activeLevelId)
+      ) {
+        safeRoute = DEFAULT_ROUTE;
+      } else if (
+        (safeRoute.view === 'theory' || safeRoute.view === 'exercise') &&
+        !checkLevelUnlocked(safeRoute.activeLevelId)
+      ) {
+        safeRoute = DEFAULT_ROUTE;
+      }
+
+      setFormulaOpen(false);
+      setSymbolsOpen(false);
+      setTheoryDrawerOpen(false);
+      setTeacherOpen(false);
+      setView(safeRoute.view);
+      setActiveTab(safeRoute.activeTab);
+      setActiveLevelId(safeRoute.activeLevelId);
+      setSkipExamUnitId(safeRoute.skipExamUnitId);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [checkLevelUnlocked]);
+
   const handleSelectLevel = (levelId: number) => {
     if (!checkLevelUnlocked(levelId)) return;
-    setActiveLevelId(levelId);
-    setView('theory');
+    navigateTo({
+      view: 'theory',
+      activeTab: 'home',
+      activeLevelId: levelId,
+      skipExamUnitId: null,
+    });
+    scrollToTop();
+  };
+
+  const handleResumeLevel = (levelId: number) => {
+    if (!checkLevelUnlocked(levelId)) return;
+    navigateTo({
+      view: 'exercise',
+      activeTab: 'home',
+      activeLevelId: levelId,
+      skipExamUnitId: null,
+    });
+    scrollToTop();
+  };
+
+  const handleRestartLevel = (levelId: number) => {
+    if (!checkLevelUnlocked(levelId)) return;
+    clearLevelSessionProgress(levelId);
+    navigateTo({
+      view: 'theory',
+      activeTab: 'home',
+      activeLevelId: levelId,
+      skipExamUnitId: null,
+    });
     scrollToTop();
   };
 
   const handleStartUnitSkipExam = (unitId: number) => {
-    setSkipExamUnitId(unitId);
-    setView('skip-exam');
+    navigateTo({
+      view: 'skip-exam',
+      activeTab: 'home',
+      activeLevelId,
+      skipExamUnitId: unitId,
+    });
     scrollToTop();
   };
 
   const handleGoHome = () => {
-    setView('shell');
-    setActiveTab('home');
-    setTheoryDrawerOpen(false);
-    setSymbolsOpen(false);
+    navigateTo({
+      view: 'shell',
+      activeTab: 'home',
+      activeLevelId,
+      skipExamUnitId: null,
+    });
     scrollToTop();
   };
 
   const handleChangeTab = (tab: ShellTab) => {
-    setActiveTab(tab);
-    setView('shell');
+    navigateTo({
+      view: 'shell',
+      activeTab: tab,
+      activeLevelId,
+      skipExamUnitId: null,
+    });
     scrollToTop();
   };
 
+  const handleScrollToUnit = (unitId: number) => {
+    const scrollToTarget = () => {
+      const el = document.getElementById(`unit-section-${unitId}`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    if (view !== 'shell' || activeTab !== 'home') {
+      navigateTo({
+        view: 'shell',
+        activeTab: 'home',
+        activeLevelId,
+        skipExamUnitId: null,
+      });
+      window.setTimeout(scrollToTarget, 80);
+    } else {
+      scrollToTarget();
+    }
+  };
+
   const handleStartExercises = () => {
-    setView('exercise');
+    navigateTo({
+      view: 'exercise',
+      activeTab: 'home',
+      activeLevelId: activeLevel.id,
+      skipExamUnitId: null,
+    });
     scrollToTop();
   };
 
@@ -100,9 +306,15 @@ export default function App() {
     });
 
     setLastResult(result);
-    setTheoryDrawerOpen(false);
-    setSymbolsOpen(false);
-    setView('results');
+    navigateTo(
+      {
+        view: 'results',
+        activeTab: 'home',
+        activeLevelId: activeLevel.id,
+        skipExamUnitId: null,
+      },
+      true
+    );
     scrollToTop();
   };
 
@@ -112,25 +324,29 @@ export default function App() {
       handleGoHome();
       return;
     }
-    setActiveLevelId(nextLevel.id);
-    setView('theory');
+    navigateTo({
+      view: 'theory',
+      activeTab: 'home',
+      activeLevelId: nextLevel.id,
+      skipExamUnitId: null,
+    });
     scrollToTop();
   };
 
   const handleRetryLevel = () => {
-    setView('theory');
+    navigateTo({
+      view: 'theory',
+      activeTab: 'home',
+      activeLevelId: activeLevel.id,
+      skipExamUnitId: null,
+    });
     scrollToTop();
   };
 
   const handleResetStudentProgress = (keepName: boolean) => {
     resetProgress(keepName);
-    setView('shell');
-    setActiveTab('home');
-    setActiveLevelId(1);
-    setSkipExamUnitId(null);
     setLastResult(null);
-    setTheoryDrawerOpen(false);
-    setSymbolsOpen(false);
+    navigateTo(DEFAULT_ROUTE, true);
   };
 
   const nextLevel = getLevelById(activeLevel.id + 1);
@@ -155,6 +371,8 @@ export default function App() {
                   <PathMap
                     progress={progress}
                     onSelectLevel={handleSelectLevel}
+                    onResumeLevel={handleResumeLevel}
+                    onRestartLevel={handleRestartLevel}
                     onStartUnitSkipExam={handleStartUnitSkipExam}
                     onDisableTeacherUnlock={() => setTeacherUnlockAll(false)}
                   />
@@ -166,7 +384,10 @@ export default function App() {
                 )}
               </main>
 
-              <RightRail progress={progress} />
+              <RightRail
+                progress={progress}
+                onScrollToUnit={handleScrollToUnit}
+              />
             </div>
 
             <BottomNav activeTab={activeTab} onChangeTab={handleChangeTab} />
@@ -177,6 +398,7 @@ export default function App() {
           <TheoryScreen
             unit={activeUnit}
             level={activeLevel}
+            savedProgress={progress.inProgressLevels[activeLevel.id]}
             onBackToMap={handleGoHome}
             onStartExercises={handleStartExercises}
           />
@@ -188,10 +410,12 @@ export default function App() {
             unit={activeUnit}
             level={activeLevel}
             currentStreak={progress.currentStreak}
+            initialSession={progress.inProgressLevels[activeLevel.id]}
             onExit={handleGoHome}
             onOpenFormula={() => setFormulaOpen(true)}
             onOpenTheory={() => setTheoryDrawerOpen(true)}
             onOpenSymbols={() => setSymbolsOpen(true)}
+            onSaveSessionProgress={saveLevelSessionProgress}
             onAnswerOutcome={recordAnswer}
             onCompleteLevel={handleCompleteLevel}
           />
@@ -221,8 +445,12 @@ export default function App() {
             onOpenSymbols={() => setSymbolsOpen(true)}
             onPassExam={(unitId) => unlockUnitByExam(unitId)}
             onGoToUnlockedUnit={(firstLevelId) => {
-              setActiveLevelId(firstLevelId);
-              setView('theory');
+              navigateTo({
+                view: 'theory',
+                activeTab: 'home',
+                activeLevelId: firstLevelId,
+                skipExamUnitId: null,
+              });
               scrollToTop();
             }}
           />

@@ -5,6 +5,7 @@ interface ProgressRingProps {
   total: number;
   size?: number;
   strokeWidth?: number;
+  compact?: boolean;
 }
 
 export const ProgressRing: React.FC<ProgressRingProps> = ({
@@ -12,6 +13,7 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
   total,
   size = 124,
   strokeWidth = 10,
+  compact = false,
 }) => {
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -50,12 +52,20 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
       </svg>
 
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="font-mono text-2xl font-bold text-slate-900 tabular-nums leading-none">
-          {completed}/{total}
-        </span>
-        <span className="mt-1 font-display text-xs font-extrabold text-emerald-700 tabular-nums">
-          {percent}%
-        </span>
+        {compact ? (
+          <span className="font-mono text-base font-extrabold text-slate-900 tabular-nums leading-none">
+            {percent}%
+          </span>
+        ) : (
+          <>
+            <span className="font-mono text-2xl font-bold text-slate-900 tabular-nums leading-none">
+              {completed}/{total}
+            </span>
+            <span className="mt-1 font-display text-xs font-extrabold text-emerald-700 tabular-nums">
+              {percent}%
+            </span>
+          </>
+        )}
       </div>
     </div>
   );

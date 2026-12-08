@@ -3,7 +3,7 @@ import { BookOpen, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { Unit } from '../types/circuit';
-import { Formula, FormulaList } from './Formula';
+import { Formula, FormulaList, LabeledFormulaList } from './Formula';
 import { MathText } from './MathText';
 
 interface UnitSummaryDrawerProps {
@@ -31,7 +31,7 @@ export const UnitSummaryDrawer: React.FC<UnitSummaryDrawerProps> = ({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
             onClick={onClose}
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-slate-900/35"
           />
 
           <motion.aside
@@ -91,20 +91,45 @@ export const UnitSummaryDrawer: React.FC<UnitSummaryDrawerProps> = ({
                             <div className="font-display text-xs font-extrabold text-[#006599]">
                               {f.label}
                             </div>
-                            <ol className="list-decimal list-inside space-y-1 text-xs text-slate-700 leading-relaxed">
+                            <ol className="space-y-2 text-xs text-slate-700 leading-relaxed">
                               {f.steps.map((step, sIdx) => (
-                                <li key={sIdx}>
-                                  <MathText text={step} />
+                                <li key={sIdx} className="flex items-start gap-2">
+                                  <span className="w-5 h-5 rounded-full bg-[#D2ECFF]/70 border border-[#1CB0F6]/50 text-[#006599] font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                                    {sIdx + 1}
+                                  </span>
+                                  <span className="min-w-0">
+                                    <MathText text={step} />
+                                  </span>
                                 </li>
                               ))}
                             </ol>
+                          </div>
+                        ) : f.labeledFormulas && f.labeledFormulas.length > 0 ? (
+                          <div className="space-y-2">
+                            <div className="font-display text-xs font-extrabold text-slate-800">
+                              <MathText text={f.label} />
+                            </div>
+                            <LabeledFormulaList
+                              items={f.labeledFormulas}
+                              colorClassName="text-[#006599]"
+                            />
+                            {f.keyRule && (
+                              <div className="rounded-lg bg-sky-50 border border-sky-200 px-3 py-1.5 text-xs font-medium text-sky-900">
+                                <MathText text={f.keyRule} />
+                              </div>
+                            )}
                           </div>
                         ) : (
                           <>
                             {f.texList && f.texList.length > 0 ? (
                               <FormulaList formulas={f.texList} colorClassName="text-[#006599]" />
                             ) : (
-                              <Formula tex={f.expression} variant="primary" className="text-[#006599]" />
+                              <Formula
+                                tex={f.expression}
+                                size="md"
+                                displayMode
+                                className="text-[#006599]"
+                              />
                             )}
                             <div className="text-xs font-semibold text-slate-700 mt-1.5">{f.label}</div>
                           </>

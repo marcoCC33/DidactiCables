@@ -11,6 +11,7 @@ interface LevelNodeProps {
   state: NodeVisualState;
   stars: 0 | 1 | 2 | 3;
   isFirstVisit: boolean;
+  hasInProgress?: boolean;
   showMascot?: boolean;
   isSelected: boolean;
   offsetX: number;
@@ -124,6 +125,7 @@ export const LevelNode: React.FC<LevelNodeProps> = ({
   state,
   stars,
   isFirstVisit,
+  hasInProgress = false,
   showMascot = false,
   isSelected,
   offsetX,
@@ -153,10 +155,16 @@ export const LevelNode: React.FC<LevelNodeProps> = ({
               <div
                 className={`relative inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white border-2 ${palette.bubbleBorder} shadow-xs font-display text-xs font-black uppercase tracking-wide ${palette.bubbleText}`}
               >
-                {isFirstVisit && (
+                {!hasInProgress && isFirstVisit && (
                   <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
                 )}
-                <span>{isFirstVisit ? '¡Empieza aquí!' : 'EMPEZAR'}</span>
+                <span>
+                  {hasInProgress
+                    ? 'CONTINUAR'
+                    : isFirstVisit
+                      ? '¡Empieza aquí!'
+                      : 'EMPEZAR'}
+                </span>
                 <span
                   aria-hidden="true"
                   className={`absolute left-1/2 -bottom-[7px] -translate-x-1/2 w-3 h-3 rotate-45 bg-white border-r-2 border-b-2 ${palette.bubbleBorder}`}
@@ -202,7 +210,7 @@ export const LevelNode: React.FC<LevelNodeProps> = ({
                 : 'right-[calc(100%+24px)] sm:right-[calc(100%+36px)]'
             }`}
           >
-            <Mascota pose="bienvenida" size="md" eager className="w-16 sm:w-28" />
+            <Mascota pose="bienvenida" size="md" eager />
           </div>
         )}
 

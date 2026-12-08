@@ -1,5 +1,5 @@
 import { CURRICULUM } from '../data/curriculum';
-import { ElectricalUnit, Unit, UserProgress } from '../types/circuit';
+import { ElectricalUnit, LevelSessionProgress, Unit, UserProgress } from '../types/circuit';
 
 const STORAGE_KEY = 'didacticables_dc_progress_v1';
 const LEGACY_STORAGE_KEY = 'voltpath_dc_circuits_progress_v1';
@@ -11,6 +11,7 @@ export const DEFAULT_PROGRESS: UserProgress = {
   currentStreak: 0,
   bestStreak: 0,
   completedLevels: {},
+  inProgressLevels: {},
   unlockedByExamUnits: [],
   teacherUnlockAll: false,
 };
@@ -38,6 +39,7 @@ export function loadUserProgress(): UserProgress {
       return {
         ...DEFAULT_PROGRESS,
         completedLevels: {},
+        inProgressLevels: {},
         unlockedByExamUnits: [],
       };
     }
@@ -46,6 +48,7 @@ export function loadUserProgress(): UserProgress {
       return {
         ...DEFAULT_PROGRESS,
         completedLevels: {},
+        inProgressLevels: {},
         unlockedByExamUnits: [],
       };
     }
@@ -61,6 +64,46 @@ export function loadUserProgress(): UserProgress {
         ? sanitizeStudentName(parsed.studentName).trim()
         : '';
     const studentName = sanitized.length > 0 ? sanitized : null;
+
+    const inProgressLevels: Record<number, LevelSessionProgress> = {};
+    if (parsed.inProgressLevels && typeof parsed.inProgressLevels === 'object') {
+      for (const [key, val] of Object.entries(parsed.inProgressLevels)) {
+        const levelId = Number(key);
+        if (
+          Number.isInteger(levelId) &&
+          levelId > 0 &&
+          val &&
+          typeof val === 'object' &&
+          typeof val.exerciseIndex === 'number' &&
+          Number.isInteger(val.exerciseIndex) &&
+          val.exerciseIndex >= 0
+        ) {
+          inProgressLevels[levelId] = {
+            levelId,
+            exerciseIndex: val.exerciseIndex,
+            attempt: val.attempt === 2 ? 2 : 1,
+            correctCount:
+              typeof val.correctCount === 'number' && Number.isFinite(val.correctCount)
+                ? Math.max(0, Math.floor(val.correctCount))
+                : 0,
+            errorCount:
+              typeof val.errorCount === 'number' && Number.isFinite(val.errorCount)
+                ? Math.max(0, Math.floor(val.errorCount))
+                : 0,
+            firstTryCount:
+              typeof val.firstTryCount === 'number' && Number.isFinite(val.firstTryCount)
+                ? Math.max(0, Math.floor(val.firstTryCount))
+                : 0,
+            sessionXp:
+              typeof val.sessionXp === 'number' && Number.isFinite(val.sessionXp)
+                ? Math.max(0, Math.floor(val.sessionXp))
+                : 0,
+            updatedAt:
+              typeof val.updatedAt === 'string' ? val.updatedAt : new Date().toISOString(),
+          };
+        }
+      }
+    }
 
     return {
       version: 3,
@@ -78,6 +121,7 @@ export function loadUserProgress(): UserProgress {
         parsed.completedLevels && typeof parsed.completedLevels === 'object'
           ? parsed.completedLevels
           : {},
+      inProgressLevels,
       unlockedByExamUnits,
       teacherUnlockAll: Boolean(parsed.teacherUnlockAll),
     };
@@ -85,6 +129,7 @@ export function loadUserProgress(): UserProgress {
     return {
       ...DEFAULT_PROGRESS,
       completedLevels: {},
+      inProgressLevels: {},
       unlockedByExamUnits: [],
     };
   }
@@ -106,6 +151,7 @@ export function resetUserProgress(preservedName: string | null = null): UserProg
     currentStreak: 0,
     bestStreak: 0,
     completedLevels: {},
+    inProgressLevels: {},
     unlockedByExamUnits: [],
     teacherUnlockAll: false,
   };

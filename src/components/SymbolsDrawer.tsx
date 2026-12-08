@@ -22,7 +22,7 @@ const SYMBOLS: SymbolEntry[] = [
     name: 'Fuente independiente de voltaje',
     category: 'Fuentes',
     description:
-      'Entrega una diferencia de potencial fija en CD. El signo (+) indica mayor potencial y (−) menor potencial.',
+      'Entrega un voltaje fijo (como una pila o batería). El signo (+) indica el polo positivo y (−) el negativo.',
     svg: (
       <svg viewBox="0 0 64 56" className="w-16 h-14 shrink-0" aria-hidden="true">
         <line x1="32" y1="4" x2="32" y2="12" stroke="#171E12" strokeWidth="2.2" />
@@ -38,7 +38,7 @@ const SYMBOLS: SymbolEntry[] = [
     name: 'Fuente independiente de corriente',
     category: 'Fuentes',
     description:
-      'Impone una corriente constante en la rama; la flecha indica el sentido del flujo de corriente.',
+      'Mantiene una corriente fija en su rama. La flecha muestra hacia dónde circula la corriente.',
     svg: (
       <svg viewBox="0 0 64 56" className="w-16 h-14 shrink-0" aria-hidden="true">
         <line x1="32" y1="4" x2="32" y2="12" stroke="#171E12" strokeWidth="2.2" />
@@ -46,22 +46,6 @@ const SYMBOLS: SymbolEntry[] = [
         <line x1="32" y1="37" x2="32" y2="21" stroke="#006599" strokeWidth="2.2" strokeLinecap="round" />
         <polygon points="32,17 27,24 37,24" fill="#006599" />
         <line x1="32" y1="44" x2="32" y2="52" stroke="#171E12" strokeWidth="2.2" />
-      </svg>
-    ),
-  },
-  {
-    name: 'Fuente dependiente (voltaje / corriente)',
-    category: 'Fuentes',
-    description:
-      'Se dibuja con un rombo. Su valor depende de otro voltaje o corriente presente en otra parte del circuito.',
-    svg: (
-      <svg viewBox="0 0 64 56" className="w-16 h-14 shrink-0" aria-hidden="true">
-        <line x1="32" y1="4" x2="32" y2="10" stroke="#171E12" strokeWidth="2.2" />
-        <polygon points="32,10 49,28 32,46 15,28" fill="#FFF5D6" stroke="#D97D00" strokeWidth="2.3" />
-        <line x1="29" y1="22" x2="35" y2="22" stroke="#D97D00" strokeWidth="2" strokeLinecap="round" />
-        <line x1="32" y1="19" x2="32" y2="25" stroke="#D97D00" strokeWidth="2" strokeLinecap="round" />
-        <line x1="29" y1="34" x2="35" y2="34" stroke="#D97D00" strokeWidth="2" strokeLinecap="round" />
-        <line x1="32" y1="46" x2="32" y2="52" stroke="#171E12" strokeWidth="2.2" />
       </svg>
     ),
   },
@@ -119,7 +103,7 @@ export const SymbolsDrawer: React.FC<SymbolsDrawerProps> = ({ open, onClose }) =
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
             onClick={onClose}
-            className="fixed inset-0 bg-[#171E12]/40 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-[#171E12]/35"
           />
 
           <motion.aside
@@ -131,7 +115,7 @@ export const SymbolsDrawer: React.FC<SymbolsDrawerProps> = ({ open, onClose }) =
           >
             <div className="px-6 py-5 border-b-2 border-[#E5E7EB] flex items-center justify-between gap-4">
               <div className="flex items-center gap-2.5">
-                <Mascota pose="teoria" size="sm" className="w-12 sm:w-14" />
+                <Mascota pose="teoria" size="sm" />
                 <div>
                   <h2
                     id="symbols-drawer-title"

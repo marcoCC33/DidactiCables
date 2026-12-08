@@ -8,7 +8,9 @@ export type MascotaPose =
   | 'error'
   | 'animo'
   | 'pista'
-  | 'celebracion';
+  | 'celebracion'
+  | 'maestro'
+  | 'triste';
 
 export type MascotaSize = 'sm' | 'md' | 'lg';
 
@@ -49,12 +51,20 @@ const POSE_MAP: Record<MascotaPose, { src: string; alt: string }> = {
     src: '/mascota/Pet-7.png',
     alt: 'Mascota celebrando tu gran logro',
   },
+  maestro: {
+    src: '/mascota/Pet-8.png',
+    alt: 'Mascota en modo maestro explicando fórmulas y guía docente',
+  },
+  triste: {
+    src: '/mascota/Pet-9.png',
+    alt: 'Mascota triste animándote a intentarlo de nuevo',
+  },
 };
 
 const SIZE_CLASSES: Record<MascotaSize, string> = {
-  sm: 'w-16', // 64px
-  md: 'w-28', // 112px
-  lg: 'w-40', // 160px
+  sm: 'w-20 h-20 sm:w-24 sm:h-24', // 80px móvil / 96px escritorio
+  md: 'w-24 h-24 sm:w-32 sm:h-32', // 96px móvil / 128px escritorio
+  lg: 'w-36 h-36 sm:w-44 sm:h-44', // 144px móvil / 176px escritorio
 };
 
 export const Mascota: React.FC<MascotaProps> = ({
@@ -75,7 +85,7 @@ export const Mascota: React.FC<MascotaProps> = ({
       initial={{ opacity: 0, scale: 0.9, y: 6 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }}
-      className={`${SIZE_CLASSES[size]} h-auto object-contain select-none shrink-0 ${className}`}
+      className={`${SIZE_CLASSES[size]} object-contain select-none shrink-0 ${className}`}
     />
   );
 };

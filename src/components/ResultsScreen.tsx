@@ -49,15 +49,15 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
   onRetryLevel,
   onBackToMap,
 }) => {
+  const passed = result.passed;
   const isPerfect = result.correctCount === result.totalQuestions;
-  const isStrong = result.scorePercent >= 75;
+  const requiredCorrect = Math.ceil(result.totalQuestions * 0.75);
 
-  const mascotPose: MascotaPose =
-    isFirstCompletion || isPerfect
+  const mascotPose: MascotaPose = !passed
+    ? 'triste'
+    : isPerfect
       ? 'celebracion'
-      : result.correctCount === 3
-        ? 'acierto'
-        : 'animo';
+      : 'animo';
 
   return (
     <motion.main
@@ -67,48 +67,59 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
       className="max-w-2xl mx-auto px-4 sm:px-6 py-8 sm:py-12"
     >
       <section className="relative overflow-hidden duo-card p-6 sm:p-10 text-center space-y-7">
-        {/* Brief celebration confetti burst */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-14 left-1/2 -translate-x-1/2"
-        >
-          {CONFETTI_PIECES.map((piece, idx) => (
-            <motion.span
-              key={idx}
-              initial={{ x: 0, y: 0, opacity: 1, scale: 0.6, rotate: 0 }}
-              animate={{
-                x: piece.x,
-                y: piece.y + 70,
-                opacity: 0,
-                scale: 1,
-                rotate: piece.rotate,
-              }}
-              transition={{ duration: 1.15, delay: piece.delay, ease: 'easeOut' }}
-              className="absolute w-2.5 h-2.5 rounded-sm"
-              style={{ backgroundColor: piece.color }}
-            />
-          ))}
-        </div>
+        {/* Brief celebration confetti burst (only when level is passed) */}
+        {passed && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-14 left-1/2 -translate-x-1/2"
+          >
+            {CONFETTI_PIECES.map((piece, idx) => (
+              <motion.span
+                key={idx}
+                initial={{ x: 0, y: 0, opacity: 1, scale: 0.6, rotate: 0 }}
+                animate={{
+                  x: piece.x,
+                  y: piece.y + 70,
+                  opacity: 0,
+                  scale: 1,
+                  rotate: piece.rotate,
+                }}
+                transition={{ duration: 1.15, delay: piece.delay, ease: 'easeOut' }}
+                className="absolute w-2.5 h-2.5 rounded-sm"
+                style={{ backgroundColor: piece.color }}
+              />
+            ))}
+          </div>
+        )}
 
-        {/* Completion Mascot */}
+        {/* Completion / Retry Mascot */}
         <div className="flex flex-col items-center space-y-3">
-          <Mascota pose={mascotPose} size="lg" className="w-32 sm:w-40" />
+          <Mascota pose={mascotPose} size="lg" />
 
-          <p className="font-display text-xs font-extrabold text-emerald-700">
-            Nivel {level.id} completado · Unidad {unit.id}: {unit.title}
+          <p
+            className={`font-display text-xs font-extrabold ${
+              passed ? 'text-emerald-700' : 'text-amber-700'
+            }`}
+          >
+            {passed
+              ? `Nivel ${level.id} completado · Unidad ${unit.id}: ${unit.title}`
+              : `Nivel ${level.id} sin aprobar · Unidad ${unit.id}: ${unit.title}`}
           </p>
 
           <h1 className="font-display text-2xl sm:text-[32px] font-black text-slate-900">
-            {isPerfect
-              ? '¡Dominio total del nivel!'
-              : isStrong
-                ? '¡Buen trabajo en el circuito!'
-                : 'Nivel completado · Sigue practicando'}
+            {!passed
+              ? '¡Inténtalo otra vez!'
+              : isPerfect
+                ? '¡Dominio total del nivel!'
+                : '¡Buen trabajo en el circuito!'}
           </h1>
 
-          <p className="text-sm sm:text-base text-slate-600 max-w-md">
-            {level.title} quedó guardado en tu progreso local.
-          </p>
+          {!passed && (
+            <p className="text-sm sm:text-base text-slate-600 max-w-md">
+              Necesitas al menos {requiredCorrect} de {result.totalQuestions} aciertos (75%) para
+              aprobar este nivel y avanzar al siguiente.
+            </p>
+          )}
         </div>
 
         {/* Score & Metrics Grid */}
@@ -186,7 +197,7 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
 
         {/* Tactile Action Buttons */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-          {hasNextLevel && (
+          {passed && hasNextLevel && (
             <button
               type="button"
               onClick={onGoToNextLevel}
@@ -200,10 +211,14 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
           <button
             type="button"
             onClick={onRetryLevel}
-            className="duo-btn-surface w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base text-slate-800 cursor-pointer"
+            className={`${
+              passed
+                ? 'duo-btn-surface text-slate-800'
+                : 'duo-btn-amber'
+            } w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 text-sm sm:text-base cursor-pointer`}
           >
             <RotateCcw className="w-4 h-4" />
-            <span>Repasar nivel</span>
+            <span>{passed ? 'Repasar nivel' : 'Intentar de nuevo'}</span>
           </button>
 
           <button
