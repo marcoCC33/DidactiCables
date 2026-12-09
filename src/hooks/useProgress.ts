@@ -2,13 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { getLevelById } from '../data/curriculum';
 import { LevelSessionProgress, SessionResult, UserProgress } from '../types/circuit';
 import {
-  canTakeUnitSkipExam,
-  isLevelUnlocked,
   loadUserProgress,
   resetUserProgress,
-  sanitizeStudentName,
   saveUserProgress,
-} from '../utils/storage';
+} from '../domain/progress/storage';
+import { sanitizeStudentName } from '../domain/progress/sanitizer';
+import { isLevelUnlocked } from '../domain/progress/unlockRules';
 
 interface CompleteLevelInput {
   levelId: number;
@@ -16,7 +15,6 @@ interface CompleteLevelInput {
   correctCount: number;
   errorCount: number;
   firstTryCount: number;
-  sessionXp: number;
 }
 
 export function useProgress() {
@@ -26,30 +24,24 @@ export function useProgress() {
     saveUserProgress(progress);
   }, [progress]);
 
-  const recordAnswer = useCallback(
-    ({ isCorrect, attempt }: { isCorrect: boolean; attempt: 1 | 2 }): number => {
-      if (isCorrect) {
-        const gainedXp = attempt === 1 ? 25 : 15;
-        setProgress((prev) => {
-          const nextStreak = prev.currentStreak + 1;
-          return {
-            ...prev,
-            xp: prev.xp + gainedXp,
-            currentStreak: nextStreak,
-            bestStreak: Math.max(prev.bestStreak, nextStreak),
-          };
-        });
-        return gainedXp;
-      }
+  const recordAnswer = useCallback(({ isCorrect }: { isCorrect: boolean }): void => {
+    if (isCorrect) {
+      setProgress((prev) => {
+        const nextStreak = prev.currentStreak + 1;
+        return {
+          ...prev,
+          currentStreak: nextStreak,
+          bestStreak: Math.max(prev.bestStreak, nextStreak),
+        };
+      });
+      return;
+    }
 
-      setProgress((prev) => ({
-        ...prev,
-        currentStreak: 0,
-      }));
-      return 0;
-    },
-    []
-  );
+    setProgress((prev) => ({
+      ...prev,
+      currentStreak: 0,
+    }));
+  }, []);
 
   const completeLevel = useCallback(
     ({
@@ -58,13 +50,10 @@ export function useProgress() {
       correctCount,
       errorCount,
       firstTryCount,
-      sessionXp,
     }: CompleteLevelInput): SessionResult => {
       const scorePercent = Math.round((correctCount / totalQuestions) * 100);
-      const requiredCorrect = Math.ceil(totalQuestions * 0.75); // Al menos 3 de 4 aciertos
+      const requiredCorrect = Math.ceil(totalQuestions * 0.75);
       const passed = correctCount >= requiredCorrect;
-      const completionBonusXp = passed ? 40 : 0;
-      const totalSessionXp = sessionXp + completionBonusXp;
 
       const wasAlreadyCompleted = Boolean(progress.completedLevels[levelId]?.completed);
       const nextLevel = getLevelById(levelId + 1);
@@ -87,7 +76,6 @@ export function useProgress() {
 
         return {
           ...prev,
-          xp: prev.xp + completionBonusXp,
           inProgressLevels: nextInProgress,
           completedLevels: {
             ...prev.completedLevels,
@@ -111,7 +99,6 @@ export function useProgress() {
         totalQuestions,
         scorePercent,
         passed,
-        xpEarned: totalSessionXp,
         firstTryCount,
         newlyUnlockedLevelId,
       };
@@ -141,12 +128,11 @@ export function useProgress() {
     });
   }, []);
 
-  const unlockUnitByExam = useCallback((targetUnitId: number, bonusXp = 60) => {
+  const unlockUnitByExam = useCallback((targetUnitId: number) => {
     setProgress((prev) => {
       const alreadyUnlocked = prev.unlockedByExamUnits.includes(targetUnitId);
       return {
         ...prev,
-        xp: prev.xp + bonusXp,
         unlockedByExamUnits: alreadyUnlocked
           ? prev.unlockedByExamUnits
           : [...prev.unlockedByExamUnits, targetUnitId],
@@ -183,11 +169,6 @@ export function useProgress() {
     [progress]
   );
 
-  const checkCanSkipToUnit = useCallback(
-    (unitId: number) => canTakeUnitSkipExam(unitId, progress),
-    [progress]
-  );
-
   return {
     progress,
     recordAnswer,
@@ -199,6 +180,5 @@ export function useProgress() {
     setStudentName,
     resetProgress,
     checkLevelUnlocked,
-    checkCanSkipToUnit,
   };
 }

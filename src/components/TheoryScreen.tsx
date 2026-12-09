@@ -1,11 +1,12 @@
 import React from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Lightbulb, Zap } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Lightbulb } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Level, LevelSessionProgress, Unit } from '../types/circuit';
 import { CircuitDiagram } from './CircuitDiagram';
-import { Formula, FormulaList, isWideFormulaItem, LabeledFormulaList, SafeMathLine } from './Formula';
+import { Formula, isWideFormulaItem, SafeMathLine } from './Formula';
 import { Mascota } from './Mascota';
 import { MathText } from './MathText';
+import { ConceptCard, FormulaCard } from './molecules';
 
 interface TheoryScreenProps {
   unit: Unit;
@@ -31,7 +32,6 @@ export const TheoryScreen: React.FC<TheoryScreenProps> = ({
       transition={{ duration: 0.2 }}
       className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6"
     >
-      {/* Navigation Breadcrumb */}
       <div className="flex items-center justify-between gap-4">
         <button
           type="button"
@@ -43,11 +43,10 @@ export const TheoryScreen: React.FC<TheoryScreenProps> = ({
         </button>
 
         <span className="font-display text-xs sm:text-sm text-[#6F7B64] font-bold">
-          Unidad {unit.id} · Nivel {level.id} · Teoría previa
+          Teoría previa
         </span>
       </div>
 
-      {/* Header Card */}
       <section className="duo-card p-6 sm:p-8 space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div className="space-y-2">
@@ -70,91 +69,23 @@ export const TheoryScreen: React.FC<TheoryScreenProps> = ({
           <MathText text={theory.intro} />
         </p>
 
-        {/* Core Concept Blocks */}
         {theory.concepts.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
             {theory.concepts.map((concept, index) => (
-              <div
+              <ConceptCard
                 key={concept.title}
-                className={`rounded-2xl bg-[#F7F9F5] border-2 border-[#E5E7EB] p-5 space-y-2.5 ${
+                concept={concept}
+                className={
                   concept.fullWidth || (theory.concepts.length === 3 && index === 2)
                     ? 'md:col-span-2'
                     : ''
-                }`}
-              >
-                <h2 className="font-display text-base font-extrabold text-[#171E12]">
-                  <MathText text={concept.title} />
-                </h2>
-                {concept.description && (
-                  <p className="text-sm text-[#3F4A36] leading-relaxed">
-                    <MathText text={concept.description} />
-                  </p>
-                )}
-                {concept.bullets && concept.bullets.length > 0 && (
-                  <ul className="space-y-1.5 text-sm text-[#3F4A36] leading-relaxed">
-                    {concept.bullets.map((bullet) => (
-                      <li key={bullet.label} className="flex items-start gap-2">
-                        <span
-                          aria-hidden="true"
-                          className="mt-2 w-1.5 h-1.5 rounded-full bg-[#58CC02] shrink-0"
-                        />
-                        <span>
-                          <strong className="font-semibold text-[#171E12]">
-                            <MathText text={bullet.label} />
-                            {bullet.label.endsWith('?') ? '' : ':'}
-                          </strong>{' '}
-                          <MathText text={bullet.text} />
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {concept.table && (
-                  <div className="overflow-x-auto rounded-xl border border-[#E5E7EB] bg-white">
-                    <table className="w-full text-left text-xs sm:text-sm border-collapse">
-                      <thead>
-                        <tr className="bg-[#EEF4E8]/80 border-b border-[#E5E7EB]">
-                          {concept.table.headers.map((header) => (
-                            <th
-                              key={header}
-                              className="px-3.5 py-2 font-display font-extrabold text-[#171E12] whitespace-nowrap"
-                            >
-                              {header}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#E5E7EB]">
-                        {concept.table.rows.map((row, rIdx) => (
-                          <tr key={rIdx} className="text-[#3F4A36]">
-                            {row.map((cell, cIdx) => (
-                              <td
-                                key={cIdx}
-                                className={`px-3.5 py-2.5 whitespace-nowrap ${
-                                  cIdx === 0 ? 'font-semibold text-[#171E12]' : ''
-                                }`}
-                              >
-                                <MathText text={cell} />
-                              </td>
-                            ))}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-                {concept.diagram && (
-                  <div className="pt-1">
-                    <CircuitDiagram spec={concept.diagram} />
-                  </div>
-                )}
-              </div>
+                }
+              />
             ))}
           </div>
         )}
       </section>
 
-      {/* Highlighted Key Formulas */}
       <section className="rounded-[20px] bg-[#D2ECFF]/50 border-2 border-[#1CB0F6]/60 border-b-4 p-6 sm:p-8 space-y-4">
         <h2 className="font-display text-lg font-extrabold text-[#171E12]">
           Fórmulas Clave
@@ -173,69 +104,11 @@ export const TheoryScreen: React.FC<TheoryScreenProps> = ({
           }`}
         >
           {theory.formulas.map((formula) => (
-            <div
-              key={formula.expression}
-              className="w-full rounded-2xl bg-white border-2 border-[#1CB0F6]/40 p-5 space-y-3 min-w-0"
-            >
-              {formula.steps && formula.steps.length > 0 ? (
-                <div className="space-y-2.5">
-                  <div className="font-display text-base font-extrabold text-[#006599]">
-                    {formula.label}
-                  </div>
-                  <ol className="space-y-2 text-sm text-[#171E12] leading-relaxed">
-                    {formula.steps.map((step, sIdx) => (
-                      <li key={sIdx} className="flex items-start gap-2.5">
-                        <span className="w-6 h-6 rounded-full bg-[#D2ECFF]/70 border border-[#1CB0F6]/50 text-[#006599] font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
-                          {sIdx + 1}
-                        </span>
-                        <span className="min-w-0">
-                          <MathText text={step} />
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              ) : formula.labeledFormulas && formula.labeledFormulas.length > 0 ? (
-                <div className="space-y-3">
-                  <div className="font-display text-base font-extrabold text-[#171E12]">
-                    <MathText text={formula.label} />
-                  </div>
-                  <LabeledFormulaList
-                    items={formula.labeledFormulas}
-                    colorClassName="text-[#006599]"
-                  />
-                  {formula.keyRule && (
-                    <div className="rounded-xl bg-[#D2ECFF]/45 border border-[#1CB0F6]/40 px-3.5 py-2.5 flex items-center gap-2 text-xs sm:text-sm font-medium text-[#004B73]">
-                      <Zap className="w-4 h-4 text-[#006599] shrink-0" />
-                      <span>
-                        <MathText text={formula.keyRule} />
-                      </span>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <>
-                  {formula.texList && formula.texList.length > 0 ? (
-                    <FormulaList formulas={formula.texList} colorClassName="text-[#006599]" />
-                  ) : (
-                    <Formula
-                      tex={formula.expression}
-                      size="md"
-                      displayMode
-                      className="text-[#006599]"
-                    />
-                  )}
-                  <div className="font-display text-sm font-extrabold text-[#171E12]">
-                    <MathText text={formula.label} />
-                  </div>
-                </>
-              )}
-            </div>
+            <FormulaCard key={formula.expression} formula={formula} variant="highlighted" />
           ))}
         </div>
       </section>
 
-      {/* Step-by-step Worked Example(s) */}
       {[theory.workedExample, ...(theory.extraWorkedExamples ?? [])].map((example, exIdx) => (
         <section key={exIdx} className="duo-card p-6 sm:p-8 space-y-6">
           <div className="flex items-center gap-3">
@@ -310,7 +183,6 @@ export const TheoryScreen: React.FC<TheoryScreenProps> = ({
         </section>
       ))}
 
-      {/* Primary CTA */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 pb-6">
         <p className="text-sm text-[#3F4A36]">
           {savedProgress ? (

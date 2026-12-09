@@ -4,6 +4,15 @@
   --font-display: "Nunito", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Commissioner", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Nunito", ui-sans-serif, system-ui, sans-serif;
+
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #FAFAF9;
+  --color-surface-tint: #F7F9F5;
+  --color-ink: #0F172A;
+  --color-ink-secondary: #3F4A36;
+  --color-ink-muted: #64748B;
+  --color-border-soft: #E7E5E4;
+  --color-formula: #006599;
 }
 
 @layer base {

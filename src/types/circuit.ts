@@ -1,19 +1,16 @@
 export type ElectricalUnit = 'Ω' | 'V' | 'A' | 'W';
 
 export type CircuitDiagramId =
-  // Unit 1 · Level 1
   | 'circuit-u1-n1-example'
   | 'circuit-u1-n1-e1'
   | 'circuit-u1-n1-e2'
   | 'circuit-u1-n1-e3'
   | 'circuit-u1-n1-e4'
-  // Unit 1 · Level 2
   | 'circuit-u1-n2-example'
   | 'circuit-u1-n2-e1'
   | 'circuit-u1-n2-e2'
   | 'circuit-u1-n2-e3'
   | 'circuit-u1-n2-e4'
-  // Unit 2 · Level 3
   | 'circuit-u2-n3-t1'
   | 'circuit-u2-n3-example-1'
   | 'circuit-u2-n3-example-2'
@@ -21,19 +18,16 @@ export type CircuitDiagramId =
   | 'circuit-u2-n3-e2'
   | 'circuit-u2-n3-e3'
   | 'circuit-u2-n3-e4'
-  // Unit 2 · Level 4
   | 'circuit-u2-n4-example'
   | 'circuit-u2-n4-e1'
   | 'circuit-u2-n4-e2'
   | 'circuit-u2-n4-e3'
   | 'circuit-u2-n4-e4'
-  // Unit 3 · Level 5
   | 'circuit-u3-n5-example'
   | 'circuit-u3-n5-e1'
   | 'circuit-u3-n5-e2'
   | 'circuit-u3-n5-e3'
   | 'circuit-u3-n5-e4'
-  // Unit 3 · Level 6
   | 'circuit-u3-n6-t1'
   | 'circuit-u3-n6-t2'
   | 'circuit-u3-n6-t3'
@@ -55,26 +49,20 @@ export interface LabeledFormula {
 
 export interface FormulaItem {
   expression: string;
-  /** Lista de fórmulas equivalentes en LaTeX para renderizado con KaTeX (sin separador "|"). */
   texList?: string[];
-  /** Fórmulas con etiqueta individual clara (encabezado arriba + badge por ecuación). */
   labeledFormulas?: LabeledFormula[];
-  /** Regla clave destacada al pie de la tarjeta de fórmulas. */
   keyRule?: string;
-  /** Pasos resumidos para métodos sin ecuación única estándar (ej. Análisis de Nodos y Mallas). */
   steps?: string[];
   label: string;
   note: string;
 }
 
 export interface WorkedExample {
-  /** Título opcional (por ejemplo "Ejemplo resuelto · Circuito mixto"). */
   title?: string;
   statement: string;
   diagram: CircuitDiagramSpec;
   steps: string[];
   result: string;
-  /** Expresión LaTeX opcional del resultado final para renderizado con KaTeX. */
   resultTex?: string;
 }
 
@@ -100,7 +88,6 @@ export interface LevelTheory {
   }[];
   formulas: FormulaItem[];
   workedExample: WorkedExample;
-  /** Ejemplos resueltos adicionales mostrados debajo del primero (ej. circuito mixto). */
   extraWorkedExamples?: WorkedExample[];
 }
 
@@ -155,8 +142,8 @@ export interface Unit {
 
 export interface LevelCompletion {
   completed: boolean;
-  bestScore: number; // 0 to 100
-  bestCorrect: number; // 0 to 4
+  bestScore: number;
+  bestCorrect: number;
   lastCorrect: number;
   lastErrors: number;
   attempts: number;
@@ -170,23 +157,17 @@ export interface LevelSessionProgress {
   correctCount: number;
   errorCount: number;
   firstTryCount: number;
-  sessionXp: number;
   updatedAt: string;
 }
 
 export interface UserProgress {
   version: number;
-  /** Nombre elegido por el estudiante al iniciar por primera vez (null si aún no lo configura). */
   studentName: string | null;
-  xp: number;
   currentStreak: number;
   bestStreak: number;
   completedLevels: Record<number, LevelCompletion>;
-  /** Progreso guardado de niveles con ejercicios en curso para retomar después. */
   inProgressLevels: Record<number, LevelSessionProgress>;
-  /** Unidades desbloqueadas mediante examen de ubicación de unidades previas (ej. [2] o [3]). */
   unlockedByExamUnits: number[];
-  /** Interruptor del Modo Docente para desbloquear temporalmente todos los niveles. */
   teacherUnlockAll: boolean;
 }
 
@@ -197,7 +178,6 @@ export interface SessionResult {
   totalQuestions: number;
   scorePercent: number;
   passed: boolean;
-  xpEarned: number;
   firstTryCount: number;
   newlyUnlockedLevelId: number | null;
 }

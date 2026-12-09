@@ -1,9 +1,8 @@
 import React from 'react';
-import { X } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
-import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
+import { Button } from './atoms';
 import { Mascota } from './Mascota';
 import { MathText } from './MathText';
+import { Drawer } from './molecules';
 
 interface SymbolsDrawerProps {
   open: boolean;
@@ -86,92 +85,40 @@ const SYMBOLS: SymbolEntry[] = [
 ];
 
 export const SymbolsDrawer: React.FC<SymbolsDrawerProps> = ({ open, onClose }) => {
-  useBodyScrollLock(open);
-
   return (
-    <AnimatePresence>
-      {open && (
+    <Drawer
+      open={open}
+      onClose={onClose}
+      title="Guía de simbología"
+      subtitle="Componentes eléctricos"
+      titleId="symbols-drawer-title"
+      closeLabel="Cerrar guía de simbología"
+      leading={<Mascota pose="teoria" size="sm" />}
+      bodyClassName="p-5 space-y-3"
+      footer={
+        <Button onClick={onClose} fullWidth size="md">
+          Volver a la práctica
+        </Button>
+      }
+    >
+      {SYMBOLS.map((item) => (
         <div
-          className="fixed inset-0 z-50 flex justify-end"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="symbols-drawer-title"
+          key={item.name}
+          className="rounded-2xl bg-[#F7F9F5] border-2 border-[#E5E7EB] p-3.5 flex items-center gap-3.5"
         >
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
-            onClick={onClose}
-            className="fixed inset-0 bg-[#171E12]/35"
-          />
-
-          <motion.aside
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }}
-            className="relative z-10 w-full max-w-md bg-white h-full shadow-2xl flex flex-col border-l-2 border-[#E5E7EB]"
-          >
-            <div className="px-6 py-5 border-b-2 border-[#E5E7EB] flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2.5">
-                <Mascota pose="teoria" size="sm" />
-                <div>
-                  <h2
-                    id="symbols-drawer-title"
-                    className="font-display text-lg font-extrabold text-[#171E12]"
-                  >
-                    Guía de simbología
-                  </h2>
-                  <p className="text-xs text-[#6F7B64]">
-                    Componentes eléctricos
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Cerrar guía de simbología"
-                className="w-10 h-10 rounded-2xl hover:bg-[#F7F9F5] border-2 border-transparent hover:border-[#E5E7EB] text-[#6F7B64] hover:text-[#171E12] flex items-center justify-center transition-colors cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
+          <div className="rounded-xl bg-white border border-[#E5E7EB] p-1 flex items-center justify-center">
+            {item.svg}
+          </div>
+          <div className="min-w-0 space-y-0.5">
+            <div className="font-display text-sm font-extrabold text-[#171E12] leading-snug">
+              <MathText text={item.name} />
             </div>
-
-            <div className="flex-1 overflow-y-auto p-5 space-y-3">
-              {SYMBOLS.map((item) => (
-                <div
-                  key={item.name}
-                  className="rounded-2xl bg-[#F7F9F5] border-2 border-[#E5E7EB] p-3.5 flex items-center gap-3.5"
-                >
-                  <div className="rounded-xl bg-white border border-[#E5E7EB] p-1 flex items-center justify-center">
-                    {item.svg}
-                  </div>
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="font-display text-sm font-extrabold text-[#171E12] leading-snug">
-                      <MathText text={item.name} />
-                    </div>
-                    <p className="text-xs text-[#3F4A36] leading-relaxed">
-                      <MathText text={item.description} />
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="p-4 border-t-2 border-[#E5E7EB] bg-[#F7F9F5]">
-              <button
-                type="button"
-                onClick={onClose}
-                className="duo-btn-green w-full py-3 px-6 text-sm cursor-pointer"
-              >
-                Volver a la práctica
-              </button>
-            </div>
-          </motion.aside>
+            <p className="text-xs text-[#3F4A36] leading-relaxed">
+              <MathText text={item.description} />
+            </p>
+          </div>
         </div>
-      )}
-    </AnimatePresence>
+      ))}
+    </Drawer>
   );
 };

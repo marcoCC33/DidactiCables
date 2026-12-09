@@ -3,10 +3,7 @@ import { useEffect } from 'react';
 let activeLocks = 0;
 let previousOverflow = '';
 
-/**
- * Bloquea el scroll del fondo (`document.body`) mientras cualquier modal,
- * drawer o popover esté abierto. Soporta múltiples capas simultáneas.
- */
+/** Bloquea el scroll de `document.body` mientras exista al menos un overlay activo. */
 export function useBodyScrollLock(locked: boolean): void {
   useEffect(() => {
     if (!locked || typeof document === 'undefined') return;

@@ -127,7 +127,7 @@ export const UNIT_3: Unit = {
             'Simplificamos y despejamos el voltaje del bloque paralelo: −9 V + V2 = 0 V  ⇒  V2 = 9 V.',
             'Como R2 y R3 están en paralelo, comparten el mismo voltaje: V2 = V3 = 9 V.',
           ],
-          correctAnswerDisplay: 'Opción A: V2 = V3 = 9 V',
+          correctAnswerDisplay: 'V2 = V3 = 9 V',
         },
         {
           id: 'u3-l5-e4',
@@ -324,7 +324,7 @@ export const UNIT_3: Unit = {
             'Expandimos cada término: I2 − I1 + 2·I2 + 3·I2 − 3·I3 = 0.',
             'Agrupamos términos semejantes: −I1 + 6·I2 − 3·I3 = 0.',
           ],
-          correctAnswerDisplay: 'Opción A: −I1 + 6·I2 − 3·I3 = 0',
+          correctAnswerDisplay: '−I1 + 6·I2 − 3·I3 = 0',
         },
         {
           id: 'u3-l6-e4',

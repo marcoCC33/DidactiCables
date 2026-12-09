@@ -113,7 +113,7 @@ export const UNIT_1: Unit = {
             'Si el voltaje V se mantiene en 12 V y la resistencia R aumenta al doble, el denominador se multiplica por 2.',
             'Por lo tanto, la corriente I se divide entre 2 (se reduce a la mitad).',
           ],
-          correctAnswerDisplay: 'Opción A: Se reduce a la mitad',
+          correctAnswerDisplay: 'Se reduce a la mitad',
         },
         {
           id: 'u1-l1-e2',
@@ -302,7 +302,7 @@ export const UNIT_1: Unit = {
             'Despejamos V² = P · R.',
             'Sacamos raíz cuadrada en ambos lados: V = √(P · R).',
           ],
-          correctAnswerDisplay: 'Opción A: V = √(P · R)',
+          correctAnswerDisplay: 'V = √(P · R)',
         },
       ],
     },

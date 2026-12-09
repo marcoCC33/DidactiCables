@@ -1,5 +1,5 @@
 import React from 'react';
-import { BatteryCharging, Check, Lock, Split, Star, Zap } from 'lucide-react';
+import { BatteryCharging, Check, Lock, Split, Star } from 'lucide-react';
 import { Level, Unit } from '../types/circuit';
 import { Mascota } from './Mascota';
 
@@ -43,17 +43,14 @@ const NODE_COLORS = {
   },
 } as const;
 
-/** Ícono eléctrico temático por nivel para entender el mapa de un vistazo */
 const LevelTopicIcon: React.FC<{ levelId: number; className?: string }> = ({
   levelId,
   className = 'w-7 h-7',
 }) => {
   switch (levelId) {
     case 1:
-      // Voltaje, corriente y resistencia → Batería
       return <BatteryCharging className={className} strokeWidth={2.3} />;
     case 2:
-      // Ley de Ohm y potencia → Resistor ANSI/IEEE en zigzag
       return (
         <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
           <path
@@ -66,7 +63,6 @@ const LevelTopicIcon: React.FC<{ levelId: number; className?: string }> = ({
         </svg>
       );
     case 3:
-      // Serie y paralelo → Dos ramas en paralelo
       return (
         <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
           <path
@@ -81,10 +77,8 @@ const LevelTopicIcon: React.FC<{ levelId: number; className?: string }> = ({
         </svg>
       );
     case 4:
-      // Divisores de voltaje y corriente → Bifurcación / divisor
       return <Split className={className} strokeWidth={2.3} />;
     case 5:
-      // Leyes de Kirchhoff → Nodo con corrientes entrantes y salientes
       return (
         <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
           <path
@@ -99,7 +93,6 @@ const LevelTopicIcon: React.FC<{ levelId: number; className?: string }> = ({
       );
     case 6:
     default:
-      // Introducción a nodos y mallas → Circuito de dos mallas
       return (
         <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
           <rect
@@ -155,9 +148,6 @@ export const LevelNode: React.FC<LevelNodeProps> = ({
               <div
                 className={`relative inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white border-2 ${palette.bubbleBorder} shadow-xs font-display text-xs font-black uppercase tracking-wide ${palette.bubbleText}`}
               >
-                {!hasInProgress && isFirstVisit && (
-                  <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
-                )}
                 <span>
                   {hasInProgress
                     ? 'CONTINUAR'
@@ -199,7 +189,6 @@ export const LevelNode: React.FC<LevelNodeProps> = ({
         )}
       </div>
 
-      {/* Circular 72px node */}
       <div className="relative flex items-center justify-center">
         {showMascot && (
           <div
@@ -237,7 +226,6 @@ export const LevelNode: React.FC<LevelNodeProps> = ({
         >
           <LevelTopicIcon levelId={level.id} className="w-8 h-8" />
 
-          {/* Small level number badge in top-left corner */}
           <span
             aria-hidden="true"
             className={`absolute -top-1 -left-1 w-6 h-6 rounded-full border-2 font-display text-[11px] font-black flex items-center justify-center tabular-nums ${
@@ -251,7 +239,6 @@ export const LevelNode: React.FC<LevelNodeProps> = ({
             {level.id}
           </span>
 
-          {/* Small status badge in top-right corner for done / locked */}
           {state === 'done' && (
             <span
               aria-hidden="true"

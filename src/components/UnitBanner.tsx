@@ -4,7 +4,6 @@ import { Unit } from '../types/circuit';
 
 interface UnitBannerProps {
   unit: Unit;
-  completedCount: number;
   isPerfect: boolean;
   canSkipUnit: boolean;
   onOpenUnitSummary: (unit: Unit) => void;
@@ -32,17 +31,12 @@ const BANNER_THEME = {
 
 export const UnitBanner: React.FC<UnitBannerProps> = ({
   unit,
-  completedCount,
   isPerfect,
   canSkipUnit,
   onOpenUnitSummary,
   onRequestSkipUnit,
 }) => {
   const theme = isPerfect ? BANNER_THEME.gold : BANNER_THEME[unit.accentColor];
-  const progressPercent =
-    unit.levels.length > 0
-      ? Math.round((completedCount / unit.levels.length) * 100)
-      : 0;
 
   return (
     <div
@@ -50,24 +44,8 @@ export const UnitBanner: React.FC<UnitBannerProps> = ({
     >
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2.5 text-[11px] font-display font-extrabold uppercase tracking-wider text-white/90">
-            <span>Unidad {unit.id}</span>
-            <div
-              className="w-20 sm:w-28 h-2 rounded-full bg-black/20 overflow-hidden"
-              role="progressbar"
-              aria-valuenow={completedCount}
-              aria-valuemin={0}
-              aria-valuemax={unit.levels.length}
-              aria-label={`Avance de Unidad ${unit.id}: ${completedCount} de ${unit.levels.length}`}
-            >
-              <div
-                className="h-full rounded-full bg-white transition-all duration-300"
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
-            <span className="tabular-nums text-white/90">
-              {completedCount}/{unit.levels.length}
-            </span>
+          <div className="text-[11px] font-display font-extrabold uppercase tracking-wider text-white/90">
+            Unidad {unit.id}
           </div>
           <h2 className="font-display text-lg sm:text-xl font-black leading-tight truncate mt-0.5">
             {unit.title}

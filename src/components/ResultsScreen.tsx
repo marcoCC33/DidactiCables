@@ -7,7 +7,6 @@ import {
   RotateCcw,
   Sparkles,
   XCircle,
-  Zap,
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Level, SessionResult, Unit } from '../types/circuit';
@@ -18,7 +17,6 @@ interface ResultsScreenProps {
   level: Level;
   result: SessionResult;
   currentStreak: number;
-  isFirstCompletion?: boolean;
   hasNextLevel: boolean;
   nextLevelTitle?: string;
   onGoToNextLevel: () => void;
@@ -42,7 +40,6 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
   level,
   result,
   currentStreak,
-  isFirstCompletion = false,
   hasNextLevel,
   nextLevelTitle,
   onGoToNextLevel,
@@ -67,7 +64,6 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
       className="max-w-2xl mx-auto px-4 sm:px-6 py-8 sm:py-12"
     >
       <section className="relative overflow-hidden duo-card p-6 sm:p-10 text-center space-y-7">
-        {/* Brief celebration confetti burst (only when level is passed) */}
         {passed && (
           <div
             aria-hidden="true"
@@ -92,7 +88,6 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
           </div>
         )}
 
-        {/* Completion / Retry Mascot */}
         <div className="flex flex-col items-center space-y-3">
           <Mascota pose={mascotPose} size="lg" />
 
@@ -122,8 +117,7 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
           )}
         </div>
 
-        {/* Score & Metrics Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-left">
+        <div className="grid grid-cols-3 gap-3 text-left">
           <div className="rounded-2xl bg-stone-50 border border-stone-200 p-4">
             <span className="font-display text-xs font-bold text-slate-500 block">
               Puntuación
@@ -152,19 +146,8 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
               {result.errorCount}
             </span>
           </div>
-
-          <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4">
-            <span className="font-display text-xs font-bold text-amber-800 flex items-center gap-1">
-              <Zap className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
-              XP ganados
-            </span>
-            <span className="mt-1 font-mono text-2xl font-bold text-amber-900 tabular-nums block">
-              +{result.xpEarned}
-            </span>
-          </div>
         </div>
 
-        {/* Extra highlights row */}
         <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs sm:text-sm text-slate-600 pt-1">
           <span className="inline-flex items-center gap-1.5 font-semibold">
             <Flame className="w-4 h-4 text-orange-500 fill-orange-500" />
@@ -179,7 +162,6 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
           </span>
         </div>
 
-        {/* Newly Unlocked Level Notification with subtle bounce */}
         {result.newlyUnlockedLevelId && nextLevelTitle && (
           <motion.div
             initial={{ y: 12, opacity: 0, scale: 0.96 }}
@@ -195,7 +177,6 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
           </motion.div>
         )}
 
-        {/* Tactile Action Buttons */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
           {passed && hasNextLevel && (
             <button

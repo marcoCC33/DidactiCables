@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
-import { hasDisallowedNameChars, sanitizeStudentName } from '../utils/storage';
+import { hasDisallowedNameChars, sanitizeStudentName } from '../domain/progress/sanitizer';
 import { Mascota } from './Mascota';
 import { MathText } from './MathText';
 
@@ -44,7 +44,7 @@ const GUIDE_ITEMS = [
   {
     icon: Star,
     color: 'bg-amber-100 text-amber-700',
-    title: 'Gana estrellas, XP y logros',
+    title: 'Gana estrellas y logros',
     description:
       'Completa los niveles con precisión para ganar hasta 3 estrellas por nivel y energizar cada unidad.',
   },
@@ -63,13 +63,9 @@ export const OnboardingNameModal: React.FC<OnboardingNameModalProps> = ({
   useBodyScrollLock(open);
 
   useEffect(() => {
-    if (open) {
-      setStep('name');
-      setName('');
-      setChosenName('Estudiante');
-      setInvalidCharWarning(false);
-      setTimeout(() => inputRef.current?.focus(), 140);
-    }
+    if (!open) return;
+    const timerId = window.setTimeout(() => inputRef.current?.focus(), 140);
+    return () => window.clearTimeout(timerId);
   }, [open]);
 
   const handleSubmitName = (e: React.FormEvent) => {
@@ -86,6 +82,10 @@ export const OnboardingNameModal: React.FC<OnboardingNameModalProps> = ({
   };
 
   const handleFinishIntro = () => {
+    setStep('name');
+    setName('');
+    setChosenName('Estudiante');
+    setInvalidCharWarning(false);
     onConfirmName(chosenName);
   };
 
@@ -153,7 +153,6 @@ export const OnboardingNameModal: React.FC<OnboardingNameModalProps> = ({
                         setInvalidCharWarning(hasDisallowedNameChars(raw));
                         setName(sanitizeStudentName(raw));
                       }}
-                      placeholder="Ej. Marco, Ana, Equipo 3..."
                       className="w-full rounded-2xl border-2 border-stone-200 px-4 py-3 text-base font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     />
                     {invalidCharWarning ? (

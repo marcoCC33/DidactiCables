@@ -90,7 +90,6 @@ export const VoltageSourceV: React.FC<{
   return (
     <g>
       <circle cx={cx} cy={cy} r={21} fill={fill} stroke={stroke} strokeWidth={2.4} />
-      {/* Plus sign */}
       <line
         x1={cx - 5}
         y1={plusY}
@@ -109,7 +108,6 @@ export const VoltageSourceV: React.FC<{
         strokeWidth={2.2}
         strokeLinecap="round"
       />
-      {/* Minus sign */}
       <line
         x1={cx - 5}
         y1={minusY}

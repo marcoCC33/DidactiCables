@@ -1,6 +1,0 @@
-{
-  "name": "DidactiCables — Circuitos Eléctricos en Corriente Directa",
-  "description": "DidactiCables: App educativa para aprender sobre circuitos electricos en corriente directa.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

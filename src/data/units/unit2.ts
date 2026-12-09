@@ -198,7 +198,7 @@ export const UNIT_2: Unit = {
             'Verificamos la regla de paralelo: 5 Ω < 20 Ω.',
           ],
           correctAnswerDisplay:
-            'Opción A: RT = 5 Ω, menor que cualquiera de las resistencias individuales',
+            'RT = 5 Ω, menor que cualquiera de las resistencias individuales',
         },
         {
           id: 'u2-l3-e4',
@@ -359,7 +359,7 @@ export const UNIT_2: Unit = {
             'La fórmula del divisor de corriente para la rama 2 es I2 = (IT · R1) / (R1 + R2).',
             'Sustituimos: I2 = (15 A · 10 Ω) / (10 Ω + 5 Ω) = 150 / 15 = 10 A.',
           ],
-          correctAnswerDisplay: 'Opción A: I2 = (IT · R1) / (R1 + R2) = 10 A',
+          correctAnswerDisplay: 'I2 = (IT · R1) / (R1 + R2) = 10 A',
         },
         {
           id: 'u2-l4-e4',

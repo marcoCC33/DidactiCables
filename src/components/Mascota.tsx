@@ -12,12 +12,11 @@ export type MascotaPose =
   | 'maestro'
   | 'triste';
 
-export type MascotaSize = 'sm' | 'md' | 'lg';
+export type MascotaSize = 'xs' | 'sm' | 'md' | 'lg';
 
 interface MascotaProps {
   pose: MascotaPose;
   size?: MascotaSize;
-  /** Usa `true` en la pantalla de inicio para carga inmediata en lugar de `lazy`. */
   eager?: boolean;
   className?: string;
 }
@@ -62,6 +61,7 @@ const POSE_MAP: Record<MascotaPose, { src: string; alt: string }> = {
 };
 
 const SIZE_CLASSES: Record<MascotaSize, string> = {
+  xs: 'w-12 h-12 sm:w-14 sm:h-14', // 48px móvil / 56px escritorio
   sm: 'w-20 h-20 sm:w-24 sm:h-24', // 80px móvil / 96px escritorio
   md: 'w-24 h-24 sm:w-32 sm:h-32', // 96px móvil / 128px escritorio
   lg: 'w-36 h-36 sm:w-44 sm:h-44', // 144px móvil / 176px escritorio

@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertCircle,
   ArrowRight,
   Award,
   BookOpen,
@@ -13,12 +12,15 @@ import {
   XCircle,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { buildUnitSkipExamQuestions, shuffleMultipleChoiceExercise } from '../data/curriculum';
+import { buildUnitSkipExamQuestions } from '../domain/curriculum/examBuilder';
+import { shuffleMultipleChoiceExercise } from '../domain/curriculum/shuffle';
+import { validateNumericAnswer } from '../domain/math/answerValidator';
+import { useExerciseKeyboard } from '../hooks/useExerciseKeyboard';
 import { ElectricalUnit, Unit } from '../types/circuit';
-import { ELECTRICAL_UNITS, validateNumericAnswer } from '../utils/storage';
+import { Button } from './atoms';
 import { CircuitDiagram } from './CircuitDiagram';
-import { Formula } from './Formula';
 import { MathText } from './MathText';
+import { MultipleChoiceInput, NumericUnitInput } from './molecules';
 
 interface UnitSkipExamScreenProps {
   targetUnit: Unit;
@@ -40,7 +42,7 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
   onGoToUnlockedUnit,
 }) => {
   const questions = useMemo(
-    () => buildUnitSkipExamQuestions(targetUnit.id).map(shuffleMultipleChoiceExercise),
+    () => buildUnitSkipExamQuestions(targetUnit.id).map((ex) => shuffleMultipleChoiceExercise(ex)),
     [targetUnit.id]
   );
   const totalQuestions = questions.length;
@@ -61,15 +63,10 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
   const isLocked = sheetState !== 'idle';
 
   useEffect(() => {
-    setSelectedOption(null);
-    setNumericValue('');
-    setSelectedUnit(null);
-    setFormatError(null);
-    setSheetState('idle');
-    if (exercise?.kind === 'numeric') {
-      setTimeout(() => numericInputRef.current?.focus(), 120);
-    }
-  }, [questionIndex, exercise?.kind]);
+    if (!exercise?.id || exercise.kind !== 'numeric') return;
+    const timerId = window.setTimeout(() => numericInputRef.current?.focus(), 120);
+    return () => window.clearTimeout(timerId);
+  }, [exercise?.id, exercise?.kind]);
 
   const canSubmit =
     Boolean(exercise) &&
@@ -128,49 +125,14 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
     }
   };
 
-  // Keyboard shortcuts
-  useEffect(() => {
-    if (finished || !exercise) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const target = e.target as HTMLElement | null;
-      const isTyping =
-        target?.tagName === 'INPUT' ||
-        target?.tagName === 'TEXTAREA' ||
-        target?.isContentEditable;
-      if (document.querySelector('[role="dialog"]')) return;
-
-      if (exercise.kind === 'multiple-choice' && sheetState === 'idle' && !isTyping) {
-        const key = e.key.toUpperCase();
-        const keyMap: Record<string, 'A' | 'B' | 'C' | 'D'> = {
-          A: 'A',
-          B: 'B',
-          C: 'C',
-          D: 'D',
-          '1': 'A',
-          '2': 'B',
-          '3': 'C',
-          '4': 'D',
-        };
-        if (keyMap[key]) {
-          e.preventDefault();
-          setSelectedOption(keyMap[key]);
-          return;
-        }
-      }
-
-      if (e.key === 'Enter' && !isTyping) {
-        if (sheetState === 'idle' && canSubmit) {
-          e.preventDefault();
-          handleCheck();
-        } else if (sheetState !== 'idle') {
-          e.preventDefault();
-          handleContinue();
-        }
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+  useExerciseKeyboard({
+    enabled: !finished,
+    exerciseKind: exercise?.kind,
+    isIdle: sheetState === 'idle',
+    canSubmit,
+    onSelectOption: (optId) => setSelectedOption(optId),
+    onSubmit: handleCheck,
+    onContinue: handleContinue,
   });
 
   if (!exercise && !finished) {
@@ -188,6 +150,7 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
     setSheetState('idle');
     setSelectedOption(null);
     setNumericValue('');
+    setSelectedUnit(null);
     setFormatError(null);
   };
 
@@ -232,7 +195,7 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
 
             <p className="text-sm sm:text-base text-[#3F4A36] max-w-md">
               {passed
-                ? `Demostraste dominio de los temas previos (+60 XP). Ya puedes iniciar el Nivel ${firstLevel.id} y consultar las unidades anteriores cuando gustes.`
+                ? `Demostraste dominio de los temas previos. Ya puedes iniciar el Nivel ${firstLevel.id} y consultar las unidades anteriores cuando gustes.`
                 : `Obtuviste ${correctCount} de ${totalQuestions} aciertos. Se requieren al menos ${requiredToPass} aciertos (75%) para saltar directamente a la Unidad ${targetUnit.id}.`}
             </p>
           </div>
@@ -305,7 +268,6 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
   return (
     <div className="min-h-[calc(100vh-4rem)] flex flex-col justify-between pb-44 sm:pb-48">
       <div className="max-w-3xl w-full mx-auto px-4 sm:px-6 pt-5 sm:pt-8 space-y-6">
-        {/* Exam Header */}
         <div className="flex items-center gap-3 sm:gap-4">
           <button
             type="button"
@@ -362,7 +324,6 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
           </button>
         </div>
 
-        {/* Context Banner */}
         <div className="rounded-2xl bg-[#FFF5D6] border-2 border-[#FF9600] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-[#663800]">
           <span className="inline-flex items-center gap-2 font-display font-extrabold">
             <FastForward className="w-4 h-4 text-[#FF9600] shrink-0" />
@@ -373,7 +334,6 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
           </span>
         </div>
 
-        {/* Question Card */}
         <motion.section
           key={exercise.id}
           initial={{ opacity: 0, x: 14 }}
@@ -384,7 +344,7 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 font-semibold">
             <span>Evaluación de Nivel {exercise.levelId}</span>
             {exercise.kind === 'multiple-choice' && (
-              <span>Opción múltiple · Teclas A–D</span>
+              <span>Opción múltiple</span>
             )}
           </div>
 
@@ -396,184 +356,48 @@ export const UnitSkipExamScreen: React.FC<UnitSkipExamScreenProps> = ({
 
           <form onSubmit={handleFormSubmit} className="space-y-4">
             {exercise.kind === 'multiple-choice' ? (
-              <div className="grid grid-cols-1 gap-3" role="radiogroup">
-                {exercise.options.map((opt) => {
-                  const isSelected = selectedOption === opt.id;
-                  const showCorrect =
-                    sheetState !== 'idle' && opt.id === exercise.correctOptionId;
-                  const showWrong =
-                    sheetState === 'wrong' &&
-                    isSelected &&
-                    opt.id !== exercise.correctOptionId;
-
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      disabled={isLocked}
-                      onClick={() => setSelectedOption(opt.id)}
-                      className={`w-full text-left rounded-[16px] border-2 border-b-4 px-4 sm:px-5 py-3.5 sm:py-4 flex items-center gap-3.5 transition-all min-h-[56px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1CB0F6] ${
-                        showCorrect
-                          ? 'bg-[#D7FFB8]/75 border-[#58CC02] text-[#1E5000]'
-                          : showWrong
-                            ? 'bg-[#FFDFE0]/80 border-[#FF4B4B] text-[#93000A]'
-                            : isSelected
-                              ? 'bg-[#D2ECFF]/65 border-[#1CB0F6] text-[#004B73]'
-                              : 'bg-white border-[#E5E7EB] hover:bg-[#F7F9F5] hover:border-[#DAE7CC] text-[#171E12]'
-                      } ${
-                        isLocked
-                          ? 'cursor-default'
-                          : 'cursor-pointer active:border-b-2 active:translate-y-[2px]'
-                      }`}
-                    >
-                      <span
-                        className={`w-8 h-8 rounded-xl border-2 font-mono text-xs font-bold flex items-center justify-center shrink-0 transition-colors ${
-                          showCorrect
-                            ? 'bg-[#58CC02] border-[#46A302] text-white'
-                            : showWrong
-                              ? 'bg-[#FF4B4B] border-[#EA2B2B] text-white'
-                              : isSelected
-                                ? 'bg-[#1CB0F6] border-[#1899D6] text-white'
-                                : 'bg-[#F7F9F5] border-[#E5E7EB] text-[#3F4A36]'
-                        }`}
-                      >
-                        {opt.id}
-                      </span>
-                      <span className="text-sm sm:text-base font-medium leading-snug">
-                        <MathText text={opt.text} />
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              <MultipleChoiceInput
+                options={exercise.options}
+                selectedOption={selectedOption}
+                correctOptionId={exercise.correctOptionId}
+                locked={isLocked}
+                showCorrect={sheetState !== 'idle'}
+                showWrong={sheetState === 'wrong'}
+                onSelect={(optId) => setSelectedOption(optId)}
+              />
             ) : (
-              <div className="space-y-2.5">
-                <label
-                  htmlFor="exam-numeric-input"
-                  className="block font-display text-sm font-extrabold text-slate-900"
-                >
-                  Respuesta
-                </label>
-
-                <div className="flex flex-col md:flex-row md:items-center gap-2.5">
-                  <input
-                    ref={numericInputRef}
-                    id="exam-numeric-input"
-                    type="text"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    disabled={isLocked}
-                    value={numericValue}
-                    onChange={(e) => {
-                      setNumericValue(e.target.value);
-                      if (formatError) setFormatError(null);
-                    }}
-                    placeholder="Ingresa el valor"
-                    className={`w-full md:flex-1 md:min-w-0 h-12 rounded-[16px] border-2 px-4 font-mono text-lg font-bold tabular-nums text-slate-900 placeholder:font-sans placeholder:text-base placeholder:font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-all ${
-                      sheetState === 'correct'
-                        ? 'bg-emerald-50 border-emerald-500'
-                        : sheetState === 'wrong'
-                          ? 'bg-red-50 border-red-500'
-                          : 'bg-white border-stone-200 focus:border-sky-500 focus:ring-sky-500/20'
-                    }`}
-                  />
-
-                  <div
-                    className="grid grid-cols-4 gap-2 w-full md:flex md:w-auto md:items-center md:gap-1.5 md:shrink-0"
-                    role="radiogroup"
-                    aria-label="Selecciona la unidad de tu respuesta"
-                  >
-                    {ELECTRICAL_UNITS.map((u) => {
-                      const active = selectedUnit === u;
-                      return (
-                        <button
-                          key={u}
-                          type="button"
-                          disabled={isLocked}
-                          onClick={() => {
-                            setSelectedUnit(active ? null : u);
-                            if (formatError) setFormatError(null);
-                          }}
-                          aria-pressed={active}
-                          className={`h-12 md:min-w-[48px] px-3 rounded-[16px] border-2 font-mono text-base font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 flex items-center justify-center ${
-                            active
-                              ? 'bg-sky-500 border-sky-600 text-white'
-                              : 'bg-white border-stone-200 hover:bg-stone-100 text-slate-700'
-                          } ${isLocked ? 'cursor-default opacity-80' : 'cursor-pointer'}`}
-                        >
-                          <Formula
-                            tex={u === 'Ω' ? '\\Omega' : `\\text{${u}}`}
-                            size="sm"
-                          />
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {sheetState === 'idle' && (
-                    <button
-                      type="submit"
-                      disabled={!canSubmit}
-                      className={`hidden md:inline-flex shrink-0 h-12 px-6 items-center justify-center text-sm sm:text-base ${
-                        canSubmit
-                          ? 'duo-btn-green cursor-pointer'
-                          : 'rounded-[16px] font-display font-extrabold bg-[#E5E7EB] text-[#6F7B64] border-2 border-[#D1D5DB] cursor-not-allowed'
-                      }`}
-                    >
-                      Enviar
-                    </button>
-                  )}
-                </div>
-
-                {sheetState === 'idle' && (
-                  <div className="pt-1 md:hidden">
-                    <button
-                      type="submit"
-                      disabled={!canSubmit}
-                      className={`w-full h-12 px-6 text-sm inline-flex items-center justify-center ${
-                        canSubmit
-                          ? 'duo-btn-green cursor-pointer'
-                          : 'rounded-[16px] font-display font-extrabold bg-[#E5E7EB] text-[#6F7B64] border-2 border-[#D1D5DB] cursor-not-allowed'
-                      }`}
-                    >
-                      Enviar
-                    </button>
-                  </div>
-                )}
-
-                {formatError ? (
-                  <p className="text-xs font-semibold text-red-700 flex items-center gap-1.5">
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                    {formatError}
-                  </p>
-                ) : (
-                  <p className="text-xs text-slate-500">
-                    Solo acepta hasta 2 decimales (punto o coma). Elige o escribe la unidad.
-                  </p>
-                )}
-              </div>
+              <NumericUnitInput
+                inputId="exam-numeric-input"
+                inputRef={numericInputRef}
+                value={numericValue}
+                selectedUnit={selectedUnit}
+                locked={isLocked}
+                feedbackTone={sheetState}
+                formatError={formatError}
+                canSubmit={canSubmit}
+                showSubmit={sheetState === 'idle'}
+                onValueChange={(val) => {
+                  setNumericValue(val);
+                  if (formatError) setFormatError(null);
+                }}
+                onUnitChange={(unitVal) => {
+                  setSelectedUnit(unitVal);
+                  if (formatError) setFormatError(null);
+                }}
+              />
             )}
 
             {exercise.kind === 'multiple-choice' && sheetState === 'idle' && (
               <div className="pt-2 flex justify-end">
-                <button
-                  type="submit"
-                  disabled={!canSubmit}
-                  className={`w-full sm:w-auto h-12 px-8 text-sm sm:text-base inline-flex items-center justify-center ${
-                    canSubmit
-                      ? 'duo-btn-green cursor-pointer'
-                      : 'rounded-[16px] font-display font-extrabold bg-[#E5E7EB] text-[#6F7B64] border-2 border-[#D1D5DB] cursor-not-allowed'
-                  }`}
-                >
+                <Button type="submit" disabled={!canSubmit} size="lg" className="w-full sm:w-auto h-12">
                   Enviar
-                </button>
+                </Button>
               </div>
             )}
           </form>
         </motion.section>
       </div>
 
-      {/* Bottom Sheet Feedback */}
       <AnimatePresence>
         {sheetState !== 'idle' && (
           <motion.div
