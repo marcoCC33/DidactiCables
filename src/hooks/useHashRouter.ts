@@ -143,7 +143,7 @@ interface UseHashRouterOptions {
   onRouteChange?: (isPopState: boolean) => void;
 }
 
-const BASE_TITLE = 'DidactiCables — Circuitos Eléctricos en Corriente Directa';
+const BASE_TITLE = 'DidactiCables';
 
 export function useHashRouter({
   checkLevelUnlocked,
